@@ -388,7 +388,7 @@ const AK=[['mpesa','M-Pesa / mobile money'],['bank','Bank'],['sacco','SACCO / ch
 const akN=k=>(AK.find(x=>x[0]===k)||AK[5])[1];
 const guessKind=s=>/m-?pesa|airtel|t-?kash|mobile/i.test(s)?'mpesa':/sacco|chama/i.test(s)?'sacco':/bank|equity|kcb|co-?op|absa|ncba|stanbic|family|dtb|i&m|stanchart/i.test(s)?'bank':/cash|wallet|home/i.test(s)?'cash':/sav|invest|mmf|money market|shares|bond/i.test(s)?'save':'other';
 const loanOf=r=>r&&r.loan?D.debt.find(x=>x.id===r.loan&&x.kind==='owe'):null;
-const loanUsed=(id,skip)=>sum(D.exp.filter(x=>x.loan===id&&x.id!==skip),x=>n(x.paid));
+const loanUsed=(id,skip)=>sum(D.exp.filter(x=>x.loan===id&&x.id!==skip),x=>n(x.paid))+sum(D.debt.filter(x=>x.kind==='owed'&&x.loan===id&&x.id!==skip),x=>n(x.amt));
 const payN=r=>{const l=loanOf(r);return r.acc?accN(r.acc):l?'Borrowed from '+(l.person||'someone'):accN(r.acc)};
 const accN=id=>{if(!id)return 'Not linked';const a=D.acc.find(x=>x.id===id);return a?a.name:'(removed account)'};
 const mOf=r=>(r.date||'').slice(0,7);
@@ -486,9 +486,11 @@ function billView(){const M=curM(),B=billsM(M),t0=today();
  (L.length?'<div class="dg">'+L.map(card).join('')+'</div>':'<p class="mu">No bills for this month.</p>')+
  (other.length?`<details class="fold"${fk('bill-oth')}><summary><span>Other bills (not started, or ended and cleared) · ${other.length}</span></summary>${other.map(b=>`<div class="c"><div class="row"><b>${esc(b.item)}</b><b>${fmt(b.amt)}</b></div><div class="mu">From ${esc(b.start||'')}${b.end?' to '+esc(b.end):''}</div><div class="act"><button class="s" onclick="openF('bill','${b.id}')">Edit</button><button class="s dl" onclick="del('bill','${b.id}')">Delete</button></div></div>`).join('')}</details>`:'')}
 async function payBill(id,full){const b=D.bill.find(x=>x.id===id);if(!b)return;const M=curM(),s=bState(b,M);if(s.left<=0)return;
- if(!full){openF('exp',null,{item:b.item,cat:'Bills',amt:s.left,acc:b.acc||'',bill:b.id,bm:M});return}
- if(b.acc){const bl=accBal(b.acc);if(s.left>bl&&!await uiConfirm(accN(b.acc)+' has only '+fmt(bl)+'. After paying '+fmt(s.left)+' it will be '+fmt(bl-s.left)+'.\n\nRecord the payment anyway?'))return}
- D.exp.push({id:uid(),date:today(),item:b.item,cat:'Bills',amt:s.left,paid:s.left,due:'',note:'Bill for '+ml(M)+(s.carried>0?' (arrears included)':''),acc:b.acc||'',bill:b.id,bm:M});save();go()}
+ const bl0=loanOf(b),bacc=bl0?(bl0.acc||''):(b.acc||''),bloan=bl0?bl0.id:'';
+ if(!full){openF('exp',null,{item:b.item,cat:'Bills',amt:s.left,acc:bacc,loan:bloan,bill:b.id,bm:M});return}
+ if(bl0){const free=n(bl0.amt)-loanUsed(bl0.id);if(s.left>free&&!await uiConfirm('Only '+fmt(Math.max(0,free))+' of the money borrowed from '+(bl0.person||'this person')+' is not yet used. This bill is '+fmt(s.left)+'.\n\nRecord the payment anyway?'))return}
+ if(bacc){const bl=accBal(bacc);if(s.left>bl&&!await uiConfirm(accN(bacc)+' has only '+fmt(bl)+'. After paying '+fmt(s.left)+' it will be '+fmt(bl-s.left)+'.\n\nRecord the payment anyway?'))return}
+ D.exp.push({id:uid(),date:today(),item:b.item,cat:'Bills',amt:s.left,paid:s.left,due:'',note:'Bill for '+ml(M)+(s.carried>0?' (arrears included)':''),acc:bacc,loan:bloan,bill:b.id,bm:M});save();go()}
 
 /* ---------- Plan screen ---------- */
 function planView(){const M=curM(),P=planM(),cur=P.P.filter(b=>!pCarried(b)),car=P.P.filter(pCarried);
@@ -821,12 +823,12 @@ inc:[['date','Date','date'],['src','Who paid you / source','text'],['amt','Amoun
 exp:[['date','Date','date'],['item','Item','text'],['cat','What kind of spending? (Category)','text'],['amt','Amount spent','number'],['acc','Paid from (account)','acc'],['loan','Or paid with money I borrowed (choose who I borrowed it from; this replaces the account above)','loansel'],['bill','Is this paying a bill?','billsel'],['plan','Is this for something in your Plan?','plansel'],['paid','Amount paid (leave empty if all; the rest is credit)','number'],['due','Balance to be paid by','date'],['note','Note','text']],
 bud:[['item','What do you plan to do or buy?','text'],['amt','Money needed','number'],['date','When do you need the money?','date'],['acc','Which account will pay? (optional)','acc'],['note','Note','text']],
 goal:[['item','What are you saving for? (e.g. Emergency fund, School fees, Business capital)','text'],['amt','Target amount','number'],['acc','Where is this money kept? (SACCO, savings or bank account)','acc'],['date','Target date (optional)','date'],['have','Already saved for it before today','number'],['note','Note','text']],
-bill:[['item','Bill name (e.g. Rent, Electricity, Water, School fees, Internet)','text'],['amt','Amount every month','number'],['acc','Which account pays this bill?','acc'],['day','Due day of the month (e.g. 5)','number'],['start','First month','month'],['end','Last month (leave empty if it continues)','month'],['note','Note','text']],
+bill:[['item','Bill name (e.g. Rent, Electricity, Water, School fees, Internet)','text'],['amt','Amount every month','number'],['acc','Which account pays this bill?','acc'],['loan','Or pay it with money I borrowed (choose who I borrowed it from; this replaces the account above)','loansel'],['day','Due day of the month (e.g. 5)','number'],['start','First month','month'],['end','Last month (leave empty if it continues)','month'],['note','Note','text']],
 acc:[['name','Account name (e.g. M-Pesa, Equity Bank, Stima SACCO, Cash at home)','text'],['kind','Type of account','akind'],['amt','Money in it on the date below','number'],['date','Date of that amount','date'],['note','Note','text']],
 ast:[['item','What is it? (land, plot, car, livestock, shares, machine…)','text'],['amt','What it is worth today','number'],['date','Date valued','date'],['note','Note','text']],
 tr:[['from','Move money from','accx'],['to','Move money to','accx'],['amt','Amount moved','number'],['goal','Is this for a savings goal?','goalsel'],['date','Date','date'],['note','Note (e.g. Saved to SACCO, Withdrew cash)','text']],
 xin:[['date','Starting date','date'],['item','Source (who/what will pay)','text'],['amt','Expected amount','number'],['rec','Repeats every month?','yn']],
-debt:[['kind','Who owes who?','kind'],['person','Person','text'],['phone','Phone number (for WhatsApp reminders, optional)','tel'],['amt','Amount','number'],['paid','Paid back so far','number'],['due','Due date','date'],['acc','Account (optional): where borrowed money went in, or where lent money came from','acc'],['note','Note','text']]};
+debt:[['kind','Who owes who?','kind'],['person','Person','text'],['phone','Phone number (for WhatsApp reminders, optional)','tel'],['amt','Amount','number'],['paid','Paid back so far','number'],['due','Due date','date'],['acc','Account','acc'],['loan','Or the money I lent came from what I borrowed (choose who I borrowed it from; this replaces the account above)','loansel'],['note','Note','text']]};
 const TITLE={inc:'income',exp:'expense',bud:'plan item',xin:'expected income',debt:'debt',bill:'bill',acc:'account',ast:'asset',tr:'money move',goal:'savings goal'};
 const REQ={inc:'src',exp:'item',bud:'item',xin:'item',debt:'person',bill:'item',acc:'name',ast:'item',tr:'amt',goal:'item'};
 const go=()=>render();
@@ -951,7 +953,7 @@ function bud(k,nb){
 function debt(){
  const A=D.debt.filter(inW),left=d=>n(d.amt)-n(d.paid);
  const card=(d,k)=>{const l=left(d);return `<div class="c ${k}"><div class="row"><b class="${k==='owe'?'red':''}">${esc(d.person)}</b><b class="${k==='owe'?'red':''}">${fmt(d.amt)}</b></div>
- <div class="mu"><span class="dtag ${k}">${k==='owe'?'I owe':'Owes me'}</span>${d.due?'due '+esc(d.due):''}${l>0&&d.due&&d.due<today()?` · <b class="red">overdue</b>`:''}${d.phone?(d.due?' · ':'')+esc(d.phone):''}</div>${k==='owe'&&loanUsed(d.id)>0?`<div class="mu">Spent on things so far: ${fmt(loanUsed(d.id))} · Not yet spent: ${fmt(Math.max(0,n(d.amt)-loanUsed(d.id)))}</div>`:''}<div>${k==='owe'?'I have paid':'They have paid me'}: ${fmt(d.paid)} · ${k==='owe'?'Still to pay':'Still owes me'}: <span class="${l>0&&k==='owe'?'red':'grn'}">${l>0?fmt(l):'Cleared ✓'}</span></div>${d.note?`<div class="mu">${esc(d.note)}</div>`:''}
+ <div class="mu"><span class="dtag ${k}">${k==='owe'?'I owe':'Owes me'}</span>${d.due?'due '+esc(d.due):''}${l>0&&d.due&&d.due<today()?` · <b class="red">overdue</b>`:''}${d.phone?(d.due?' · ':'')+esc(d.phone):''}</div>${k==='owe'&&loanUsed(d.id)>0?`<div class="mu">Used so far (spent or lent): ${fmt(loanUsed(d.id))} · Not yet used: ${fmt(Math.max(0,n(d.amt)-loanUsed(d.id)))}</div>`:''}${k==='owe'&&d.acc?`<div class="mu">Went into: ${esc(accN(d.acc))}</div>`:''}${k==='owed'&&loanOf(d)?`<div class="mu">Lent from money borrowed from ${esc(loanOf(d).person||'someone')}</div>`:k==='owed'&&d.acc?`<div class="mu">Came from: ${esc(accN(d.acc))}</div>`:''}<div>${k==='owe'?'I have paid':'They have paid me'}: ${fmt(d.paid)} · ${k==='owe'?'Still to pay':'Still owes me'}: <span class="${l>0&&k==='owe'?'red':'grn'}">${l>0?fmt(l):'Cleared ✓'}</span></div>${d.note?`<div class="mu">${esc(d.note)}</div>`:''}
  <div class="act">${l>0?`<button class="s" onclick="addPay('debt','${d.id}')">${k==='owe'?'+ I paid':'+ They paid'}</button>`:''}${k==='owed'&&l>0?`<button class="s wa" onclick="remind('${d.id}')">WhatsApp reminder</button>`:''}<button class="s" onclick="openF('debt','${d.id}')">Edit</button><button class="s dl" onclick="del('debt','${d.id}')">Delete</button></div></div>`};
  const blk=(k,title,empty)=>{const L=A.filter(d=>d.kind===k),by={};
   L.forEach(d=>{const p=(d.person||'').trim()||'Unknown',key=p.toLowerCase();(by[key]=by[key]||{p,L:[]}).L.push(d)});
@@ -977,17 +979,17 @@ function formView(){
  const def={date:today(),rec:'y',kind:t==='acc'?'mpesa':'owe',start:curMo(),acc:lastAcc(t)};
  const val=k=>S.f.vals&&S.f.vals[k]!==undefined?S.f.vals[k]:(r?r[k]:(pre[k]!==undefined?pre[k]:def[k]));
  const sourceOptions=(t==='exp'?catDL():'')+(t==='inc'?`<datalist id="incomeSources">${[...new Set(D.inc.map(x=>x.src).concat(D.xin.map(x=>x.item)).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'');
- return `<h2>${id?'Edit':'Add'} ${t==='debt'&&!id&&pre.kind?(pre.kind==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><div class="c">`+sourceOptions+wrapF(t,FD[t].map(([k,l,ty])=>{
-  const v=val(k),f='f_'+k;let h;
+ return `<h2>${id?'Edit':'Add'} ${t==='debt'&&!id&&pre.kind?(pre.kind==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><div class="c">`+sourceOptions+wrapF(t,FD[t].map(([k,l0,ty])=>{
+  const v=val(k),f='f_'+k;let h;const l=(t==='debt'&&k==='acc')?(val('kind')==='owed'?'Where did the money come from? (the account you lent from)':'Where did the money go? (the account it was received into)'):l0;
   if(t==='debt'&&k==='kind'&&!id&&pre.kind)return{k,h:''};
   if(ty==='scope')h=`<select id="${f}">${`<option value="Personal" ${v!=='Business'?'selected':''}>Personal</option><option value="Business" ${v==='Business'?'selected':''}>Business</option>`}</select>`;
   else if(ty==='yn')h=`<select id="${f}"><option value="y" ${v==='y'?'selected':''}>Yes, every month</option><option value="n" ${v==='n'?'selected':''}>No, one time</option></select>`;
-  else if(ty==='kind')h=`<select id="${f}"><option value="owed" ${v==='owed'?'selected':''}>Someone owes me (Who owes me)</option><option value="owe" ${v==='owe'?'selected':''}>I owe someone (Who I owe)</option></select>`;
+  else if(ty==='kind')h=`<select id="${f}" onchange="kindChg()"><option value="owed" ${v==='owed'?'selected':''}>Someone owes me (Who owes me)</option><option value="owe" ${v==='owe'?'selected':''}>I owe someone (Who I owe)</option></select>`;
   else if(ty==='month')h=`<select id="${f}">${k==='end'?'<option value="">Continues (no last month)</option>':''}${moOpts(v||'',addM(curMo(),-36),addM(curMo(),36))}</select>`;
   else if(ty==='acc')h=accSel(f,v);
   else if(ty==='accx')h=accSel(f,v,1);
   else if(ty==='akind')h=`<select id="${f}">${AK.map(([a,l])=>`<option value="${a}" ${v===a?'selected':''}>${l}</option>`).join('')}</select>`;
-  else if(ty==='loansel'){const L=D.debt.filter(d=>d.kind==='owe'&&(d.id===v||n(d.amt)-loanUsed(d.id,id)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(d=>`<option value="${d.id}" ${v===d.id?'selected':''}>${esc(d.person||'Unknown')} · borrowed ${fmt(d.amt)} · ${fmt(Math.max(0,n(d.amt)-loanUsed(d.id,id)))} not yet spent</option>`).join('')}</select>`}
+  else if(ty==='loansel'){if(t==='debt'&&val('kind')!=='owed')return{k,h:''};const L=D.debt.filter(d=>d.id!==id&&d.kind==='owe'&&(d.id===v||n(d.amt)-loanUsed(d.id,id)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(d=>`<option value="${d.id}" ${v===d.id?'selected':''}>${esc(d.person||'Unknown')} · borrowed ${fmt(d.amt)} · ${fmt(Math.max(0,n(d.amt)-loanUsed(d.id,id)))} not yet spent</option>`).join('')}</select>`}
   else if(ty==='goalsel'){if(!D.goal.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.goal.map(g=>`<option value="${g.id}" ${v===g.id?'selected':''}>Yes: ${esc(g.item)} (kept in ${esc(accN(g.acc))})</option>`).join('')}</select>`}
   else if(ty==='billsel'){if(!D.bill.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.bill.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)}</option>`).join('')}</select>`}
   else if(ty==='plansel'){const L=D.bud.filter(b=>b.id===v||(!b.drop&&pLeft(b)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)} (${fmt(pLeft(b))} left)</option>`).join('')}</select>`}
@@ -1027,11 +1029,17 @@ function saveB(){
  if(!out.length){uiAlert('Nothing to save yet.');return}
  D[t].push(...out);if(f.sh.acc)gset('la_'+t,f.sh.acc);save();out.forEach(o=>reveal(t,o.date));closeF();
 }
+function kindChg(){const f=S.f;f.vals={};FD[f.t].forEach(([k])=>{const e=$('#f_'+k);if(e&&e.value!=='__new')f.vals[k]=e.value});go()}
 async function saveF(){
  const {t,id}=S.f,o={};
  FD[t].forEach(([k,,ty])=>{const e=$('#f_'+k);if(!e)return;let v=e.value.trim();if(v==='__new')v='';o[k]=ty==='number'?(v===''?'':n(v)):v});
  const old=id?D[t].find(x=>x.id===id):null,pre=S.f.pre||{};
  if(t==='debt'&&!o.kind)o.kind=pre.kind||(old&&old.kind)||'owe';
+ if(t==='debt'){const ln=o.kind==='owed'&&o.loan?D.debt.find(x=>x.id===o.loan&&x.kind==='owe'&&x.id!==id):null;
+  if(ln){const free=n(ln.amt)-loanUsed(ln.id,id);
+   if(n(o.amt)>free&&!await uiConfirm('Only '+fmt(Math.max(0,free))+' of the money borrowed from '+(ln.person||'this person')+' is not yet used. You are lending '+fmt(n(o.amt))+'.\n\nSave anyway?'))return;
+   o.acc=ln.acc||''}else o.loan=''}
+ if(t==='bill'){const ln=o.loan?D.debt.find(x=>x.id===o.loan&&x.kind==='owe'):null;if(ln)o.acc=ln.acc||'';else o.loan=''}
  if('date' in o&&!o.date&&t!=='bud')o.date=today();
  if(t==='tr'&&o.goal){const g=D.goal.find(x=>x.id===o.goal);if(g&&g.acc&&o.from!==g.acc&&o.to!==g.acc)o.to=g.acc}
  if(t==='goal'&&!o.acc){uiAlert('Choose the account where this money is kept (for example your SACCO or savings account). Tap “+ Add a new account…” if it is not there.');return}
@@ -1040,7 +1048,7 @@ async function saveF(){
  if(t==='goal'&&o.have==='')o.have=0;
  if(t==='acc'){if(o.amt==='')o.amt=0}else if(!(o.amt>0)){uiAlert('Please enter the amount.');return}
  if(t==='bill'){if(!o.start)o.start=curMo();if(o.end&&o.end<o.start){uiAlert('The last month cannot be before the first month.');return}}
- if(t==='exp'){if(o.bill){const b=D.bill.find(x=>x.id===o.bill);if(b&&!o.acc)o.acc=b.acc||'';if(!o.cat)o.cat='Bills';o.bm=pre.bill===o.bill&&pre.bm?pre.bm:(old&&old.bill===o.bill&&old.bm?old.bm:(o.date||today()).slice(0,7))}else o.bm='';if(!o.plan)o.plan=''}
+ if(t==='exp'){if(o.bill){const b=D.bill.find(x=>x.id===o.bill);if(b&&!o.acc&&!o.loan){if(b.loan)o.loan=b.loan;else o.acc=b.acc||''}if(!o.cat)o.cat='Bills';o.bm=pre.bill===o.bill&&pre.bm?pre.bm:(old&&old.bill===o.bill&&old.bm?old.bm:(o.date||today()).slice(0,7))}else o.bm='';if(!o.plan)o.plan=''}
  if(t==='exp'){const ln=o.loan?D.debt.find(x=>x.id===o.loan&&x.kind==='owe'):null;
   if(ln){const sp=o.paid===''?n(o.amt):Math.min(n(o.paid),n(o.amt)),free=n(ln.amt)-loanUsed(ln.id,id);
    if(sp>free&&!await uiConfirm('Only '+fmt(Math.max(0,free))+' of the money borrowed from '+(ln.person||'this person')+' is not yet spent. This expense is '+fmt(sp)+'.\n\nSave anyway?'))return;
@@ -1223,7 +1231,7 @@ function more(){
  <label>Restore from a saved backup file</label><input type="file" accept=".json,application/json" onchange="restore(this)">
  <p class="mu">Restoring replaces the records on this phone.</p></div>`;
 }
-const ESS={acc:['name','kind','amt'],ast:['item','amt'],bill:['item','amt','acc'],tr:['from','to','amt','goal','date'],goal:['item','amt','acc','date'],inc:['src','amt','paid','acc'],exp:['item','cat','amt','paid','acc'],bud:['item','amt','date','acc'],xin:['item','amt','rec'],debt:['kind','person','phone','amt']};
+const ESS={acc:['name','kind','amt'],ast:['item','amt'],bill:['item','amt','acc','loan'],tr:['from','to','amt','goal','date'],goal:['item','amt','acc','date'],inc:['src','amt','paid','acc'],exp:['item','cat','amt','paid','acc','loan'],bud:['item','amt','date','acc'],xin:['item','amt','rec'],debt:['kind','person','phone','amt','acc','loan']};
 function wrapF(t,L,extra){const a=L.filter(x=>ESS[t].includes(x.k)).map(x=>x.h).join(''),b=L.filter(x=>!ESS[t].includes(x.k)).map(x=>x.h).join('');return a+`<details class="fold sub"${fk('more-'+t)}><summary>${({bud:'Note (optional)',xin:'Date (optional)',bill:'Due day, months, note (optional)',acc:'Date and note (optional)',ast:'Date and note (optional)',tr:'Note (optional)',goal:'Already saved, note (optional)',exp:'Date, bill or plan, balance, note (optional)'})[t]||'Date (optional), balance, note'}</summary><div style="padding:0 4px 8px">${b}${extra}</div></details>`}
 function backup(){D.lastBackup=Date.now();save();dl('Money Toolkit backup '+fDay(today())+'.json',JSON.stringify(D,null,2),'application/json');go()}
 function homeTop(){return syncBanner()+homeTop0()}
@@ -1650,7 +1658,7 @@ const GUIDE=[
 ['Debts',`
 <h4>9.1 Money I owe and money owed to me</h4><p>Debts has two tabs: <b>Who owes me</b> and <b>Who I owe</b>. Each tab lists its debts from the biggest amount still unpaid to the smallest, and the two are never mixed. Add a debt and choose who owes who. Type the person, the amount, what has been paid so far, and the due date. Add their phone number if you want to send reminders.</p>
 <h4>9.2 Part payments</h4><p>Tap <b>+ I paid</b> or <b>+ They paid</b> each time money is paid. You can choose the account, so your balances stay correct.</p>
-<h4>9.3 Spending borrowed money</h4><p>When you add an expense, use <b>Or paid with money I borrowed</b> and choose the person you borrowed from. The expense is then marked as bought with that loan, and the debt shows how much of it is spent and how much is not yet spent. You still owe the full loan until you pay it back.</p>
+<h4>9.3 Where the money came from and went</h4><p>On <b>Who owes me</b>, the link is where the money you lent came from: one of your accounts, or money you borrowed (choose who). On <b>Who I owe</b>, the link is where the borrowed money went: one of your accounts. When you add an expense or a bill, choose an account or <b>Or paid with money I borrowed</b> and pick the person you borrowed from. The debt then shows how much of that loan is used and how much is not yet used. You still owe the full loan until you pay it back.</p>
 <h4>9.4 WhatsApp reminder</h4><p>For money owed to you, <b>WhatsApp reminder</b> opens a polite, ready-made message to the person.</p>`],
 ['Reports',`
 <h4>10.1 My money report</h4><p>In <b>Reports</b>, the report for the chosen month has numbered parts: what I have, money in, money out, bills, plan, savings goals, what is coming up, this month compared with last month, what I am left with, and Money Assistant notes.</p>
