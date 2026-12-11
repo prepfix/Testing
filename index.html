@@ -504,7 +504,7 @@ function accView(){
  <div class="g"><div class="tile" onclick="document.getElementById('astb').scrollIntoView()">Assets (value)<b>${fmt(at)}</b></div><div class="tile" onclick="dashGo('debt')">Owed to me<b class="grn">${fmt(owed)}</b></div><div class="tile" onclick="dashGo('debt')">I owe<b class="red">${fmt(owe)}</b></div><div class="tile">What I am worth<b class="${nw<0?'red':'grn'}">${fmt(nw)}</b></div></div>
  <p class="mu" style="margin-top:0">What I am worth = money in accounts + assets + money owed to me − money I owe.</p>
  <h2>My accounts</h2><p class="mu">M-Pesa, bank, SACCO, cash: what is left in each.</p>
- <div class="r"><button class="b" onclick="openF('acc')">+ Add account</button><button class="s" onclick="openB('acc')">+ Add several</button>${D.acc.length>1?`<button class="s" onclick="openF('tr')">Move money</button>`:''}</div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>`+
+ <div class="r"><button class="b" onclick="openF('acc')">+ Add account</button><button class="s" onclick="openB('acc')">+ Add several</button>${D.acc.length>1?`<button class="s" onclick="openF('tr')">Move money</button>`:''}</div>`+
  (H.L.length?'<div class="dg">'+H.L.map(card).join('')+'</div>':'<p class="mu">No accounts yet. Add one for each place you keep money, with what is in it today.</p>')+
  (D.acc.length&&unl?`<div class="c" style="border-color:var(--am)"><div class="row"><b class="amb">Not linked to any account</b><b>${fmt(H.un)}</b></div><p class="mu">${unl} record(s) have no account. Tap one to choose.</p>${[...H.ui.map(r=>['inc',r,'In: '+(r.src||''),n(r.paid)]),...H.ue.map(r=>['exp',r,'Out: '+(r.item||''),-n(r.paid)])].slice(0,40).map(([t,r,l,v])=>`<div class="row" style="padding:5px 2px;cursor:pointer" onclick="openF('${t}','${r.id}')"><span><span class="mu">${esc(r.date||'')}</span> ${esc(l)}</span><b class="${v<0?'red':'grn'}">${fmt(v)}</b></div>`).join('')}</div>`:'')+
  (D.tr.length?`<details class="fold"${fk('trs')}><summary><span>Money moved · ${D.tr.length}</span><b>${fmt(sum(D.tr,r=>n(r.amt)))}</b></summary>${D.tr.slice().sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).map(r=>`<div class="c"><div class="row"><b>${esc(r.from?accN(r.from):'Outside')} → ${esc(r.to?accN(r.to):'Outside')}</b><b>${fmt(r.amt)}</b></div><div class="mu">${esc(r.date||'')} ${r.note?'· '+esc(r.note):''}</div><div class="act"><button class="s" onclick="openF('tr','${r.id}')">Edit</button><button class="s dl" onclick="del('tr','${r.id}')">Delete</button></div></div>`).join('')}</details>`:'')+
@@ -655,6 +655,53 @@ function loanCard(){const li=loanIncome(),opt=(v,l,s)=>`<option value="${v}" ${s
  <label for="lc_i">Your income in a month</label><input id="lc_i" type="number" inputmode="decimal" placeholder="${li.v?'Using '+li.v:'e.g. 40000'}" value="${esc(LC.inc)}" oninput="lcSet('inc',this.value)">
  <p class="mu" style="font-size:12px;margin:2px 0 8px">${li.v?'Left empty, the app uses the '+esc(li.src)+' ('+fmt(li.v)+').':'No income recorded yet, so type it here.'}</p>
  <div id="lc_out">${loanOut()}</div></div></details>`}
+/* ================= Notebook entry: one table, every line goes where it belongs ================= */
+const NBT=[['exp','Money out (expense)'],['inc','Money in (income)'],['owed','Lent: someone owes me'],['owe','Borrowed: I owe someone']];
+const nbNum=s=>parseFloat(String(s==null?'':s).replace(/[,\s]/g,''))||0;
+const nbPad=x=>String(x).padStart(2,'0');
+const nbShow=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?m[3]+'/'+m[2]+'/'+m[1].slice(2):''};
+function nbDate(s){s=String(s||'').trim();if(!s)return today();const m=/^(\d{1,2})[\/\-.\s](\d{1,2})[\/\-.\s](\d{2}|\d{4})$/.exec(s);if(!m)return null;
+ let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;const t=new Date(y,mo-1,d);if(t.getFullYear()!==y||t.getMonth()!==mo-1||t.getDate()!==d)return null;return y+'-'+nbPad(mo)+'-'+nbPad(d)}
+let NBIMG='';
+function nbPhoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;nbSync();if(NBIMG)try{URL.revokeObjectURL(NBIMG)}catch(e){}NBIMG=URL.createObjectURL(f);go();toast('Photo added. Tap it to enlarge, then type each line below.')}
+function nbPhotoDel(){nbSync();if(NBIMG)try{URL.revokeObjectURL(NBIMG)}catch(e){}NBIMG='';go()}
+function nbZoom(){if(!NBIMG)return;const d=document.createElement('div');d.id='nbz';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
+ d.innerHTML='<div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#fff"><span>Pinch to zoom · drag to move</span><button class="b" onclick="document.getElementById(\'nbz\').remove()">Close</button></div><div style="flex:1;overflow:auto;touch-action:pan-x pan-y pinch-zoom;-webkit-overflow-scrolling:touch"><img src="'+NBIMG+'" alt="Your notebook page" style="width:200%;max-width:none;display:block"></div>';document.body.appendChild(d)}
+function nbPhotoCard(){return `<div class="c"><b>📷 Photo of your notebook page</b><p class="mu" style="margin:4px 0 8px">Take a flat, well-lit photo. It stays on your phone, is not saved, and helps you read each line while you fill the lines below.</p>
+ <input id="nb_cam" type="file" accept="image/*" capture="environment" hidden onchange="nbPhoto(this)"><input id="nb_gal" type="file" accept="image/*" hidden onchange="nbPhoto(this)">
+ ${NBIMG?`<img src="${NBIMG}" alt="Your notebook page" onclick="nbZoom()" style="width:100%;max-height:260px;object-fit:contain;background:#f1f5f3;border-radius:10px;margin-bottom:8px;cursor:zoom-in"><div class="r"><button class="b" onclick="nbZoom()">🔍 Enlarge</button><button class="s" onclick="document.getElementById('nb_cam').click()">Retake</button><button class="s dl" onclick="nbPhotoDel()">Remove</button></div>`:`<div class="r"><button class="b" onclick="document.getElementById('nb_cam').click()">📷 Take photo</button><button class="s" onclick="document.getElementById('nb_gal').click()">Choose from gallery</button></div>`}</div>`}
+function nbOpen(){if(NBIMG)try{URL.revokeObjectURL(NBIMG)}catch(e){}NBIMG='';S.y=scrollY;S.f={nb:1,rows:[{k:'exp'},{k:'exp'},{k:'exp'},{k:'exp'},{k:'exp'},{k:'exp'}]};go();scrollTo(0,0)}
+function nbSync(){const f=S.f;f.rows=f.rows.map((r,i)=>{const g=k=>{const e=document.getElementById('nb'+i+'_'+k);return e?(e.value==='__new'?'':e.value):r[k]};return{k:g('k')||'exp',i:g('i'),m:g('m'),p:g('p'),d:g('d'),a:g('a')}})}
+function nbAdd(){nbSync();const R=S.f.rows,L=R[R.length-1]||{};R.push({k:L.k||'exp',d:L.d,a:L.a});go();scrollTo(0,document.body.scrollHeight)}
+async function nbDel(i){nbSync();const r=S.f.rows[i];if((r.i||r.m)&&!await uiConfirm('Remove line '+(i+1)+'?'))return;S.f.rows.splice(i,1);if(!S.f.rows.length)S.f.rows.push({k:'exp'});go()}
+function nbView(){const f=S.f,names=[...new Set([...D.exp.map(x=>x.item),...D.inc.map(x=>x.src),...D.debt.map(x=>x.person)].map(x=>String(x||'').trim()).filter(Boolean))].slice(-60);
+ return `<h2>Notebook entry</h2><p class="mu">Fill it like your notebook page, one line for each record. Choose the type and the app puts the line in the right place: Money Out, Money In or Debts. New lines copy the date and account from the line above.</p><datalist id="nbNames">${names.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`+nbPhotoCard()+
+ f.rows.map((r,i)=>{const a=r.a!==undefined?r.a:lastAcc('exp'),d=r.d!==undefined?r.d:nbShow(today());
+  return `<div class="c"><div class="row"><b>#${i+1}</b><button class="s" style="color:var(--rd)" onclick="nbDel(${i})">Remove</button></div>
+ <label for="nb${i}_k">Type</label><select id="nb${i}_k">${NBT.map(x=>`<option value="${x[0]}" ${r.k===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>
+ <label for="nb${i}_i">Item <span class="mu">(who paid you · what for · person)</span></label><input id="nb${i}_i" list="nbNames" autocomplete="off" value="${esc(r.i||'')}">
+ <div class="r"><div style="flex:1;min-width:0"><label for="nb${i}_m">Amount</label><input id="nb${i}_m" type="text" inputmode="decimal" placeholder="full amount" value="${esc(r.m||'')}"></div><div style="flex:1;min-width:0"><label for="nb${i}_p">Partial</label><input id="nb${i}_p" type="text" inputmode="decimal" placeholder="part paid/received" value="${esc(r.p||'')}"></div></div>
+ <div class="r"><div style="flex:1;min-width:0"><label for="nb${i}_d">Date</label><input id="nb${i}_d" type="text" inputmode="numeric" placeholder="dd/mm/yy" value="${esc(d)}"></div><div style="flex:1;min-width:0"><label for="nb${i}_a">Account</label>${accSel('nb'+i+'_a',a,1)}</div></div></div>`}).join('')+
+ `<button class="s" onclick="nbAdd()">+ Line</button><div class="r" style="margin-top:10px"><button class="b" onclick="nbSave()">Save all</button><button class="s" onclick="closeF()">Cancel</button></div><p class="mu">Empty lines are skipped. Leave Partial empty if it was paid or received in full.</p>`}
+async function nbSave(){nbSync();const f=S.f,snap=JSON.stringify(D),cnt={inc:0,exp:0,debt:0},recs=[];
+ const fail=m=>{D=JSON.parse(snap);uiAlert(m)};
+ for(let i=0;i<f.rows.length;i++){const r=f.rows[i],item=String(r.i||'').trim(),amt=nbNum(r.m),pt=String(r.p||'').trim(),pf='Line '+(i+1)+': ';
+  if(!item&&!amt&&!pt)continue;
+  if(!item){fail(pf+'Type the item (who paid you, what it was for, or the person).');return}
+  if(!(amt>0)){fail(pf+'Type the full amount.');return}
+  const date=nbDate(r.d);if(!date){fail(pf+'The date should look like 11/12/26 (day / month / year).');return}
+  const paid=pt===''||/^[-–—_.]+$/.test(pt)?'':nbNum(pt),acc=r.a||'';
+  let t,o;
+  if(r.k==='inc'){t='inc';o={date,src:item,amt,acc,paid,due:'',note:''}}
+  else if(r.k==='exp'){t='exp';const pv=D.exp.slice().reverse().find(e=>(e.item||'').trim().toLowerCase()===item.toLowerCase()&&e.cat);o={date,item,cat:pv?pv.cat:'',amt,acc,loan:'',bill:'',plan:'',paid,due:'',note:''}}
+  else{t='debt';o={kind:r.k,person:item,phone:'',amt,date,itype:'',ifix:'',irate:'',iper:'',due:'',tn:'',tu:'m',fpm:'',paid,acc,mkb:'n',loan:'',note:''}}
+  const rec=await buildRec(t,o,null,{},pf);if(!rec){D=JSON.parse(snap);return}
+  D[t].push(rec);recs.push([t,rec]);cnt[t]++}
+ if(!recs.length){uiAlert('Nothing to save yet. Fill at least one line.');return}
+ recs.forEach(([t,rec])=>{if(t==='debt')syncLoanBill(rec)});save();recs.forEach(([t,rec])=>reveal(t,rec.date));if(NBIMG)try{URL.revokeObjectURL(NBIMG)}catch(e){}NBIMG='';closeF();
+ toast(recs.length+' record'+(recs.length>1?'s':'')+' saved: '+[cnt.inc&&cnt.inc+' money in',cnt.exp&&cnt.exp+' money out',cnt.debt&&cnt.debt+' in Debts'].filter(Boolean).join(', ')+(limWarns(curMo()).length?' · ⚠ see budget warnings':''))}
+function nbHomeCard(){return `<div class="c" onclick="nbOpen()" style="cursor:pointer"><b>📒 Notebook entry</b><div class="mu">Add many records at once, like a notebook page. Money in, money out and debts all go to the right place. ›</div></div>`}
+
 function loanHomeCard(){return `<div class="c" onclick="OPEN.set('debt|lc',true);dashGo('debt')" style="cursor:pointer"><b>🧮 Thinking of borrowing?</b><div class="mu">Check the instalment, the total cost and whether the loan fits your income before you say yes. ›</div></div>`}
 
 
@@ -876,7 +923,7 @@ function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a
  <div class="chips">${ch.map(c=>`<button type="button" class="chip" onclick="document.getElementById('q_nm').value=this.textContent">${esc(c)}</button>`).join('')}</div>
  ${D.acc.length?`<label for="q_acc">${X?'Into which account?':'Paid from which account?'}</label>${accSel('q_acc',f.acc!==undefined?f.acc:lastAcc(f.k))}`:''}
  <div class="r" style="margin-top:12px"><button class="b" onclick="quickSave()">Save</button><button class="s" onclick="closeF()">Cancel</button></div>
- <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
+ <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>. Many records? Use the <a href="#" onclick="nbOpen();return false">Notebook entry</a>.</p></div>`}
 function qVals(){const a=n((document.getElementById('q_amt')||{}).value),nm=((document.getElementById('q_nm')||{}).value||'').trim(),e=document.getElementById('q_acc');let ac=e?e.value:'';if(ac==='__new')ac='';return{a,nm,ac}}
 function qFull(){const f=S.f,v=qVals(),X=f.k==='inc';S.f=null;openF(f.k,null,{amt:v.a||'',[X?'src':'item']:v.nm,acc:v.ac})}
 async function quickSave(){const f=S.f,X=f.k==='inc',v=qVals();
@@ -1050,7 +1097,7 @@ function dash(){
  const exp=` <div class="tot" onclick="dashGo('home')" style="cursor:pointer"><span>Expected balance<br><span class="mu">after bills, plan, credit and debts</span></span><b class="${proj<0?'amb':''}">${fmt(proj)}</b></div>`;
  const tiles=`<div class="g"><div class="tile" onclick="dashGo('inc')">Received<b class="grn">${fmt(got)}</b></div><div class="tile" onclick="dashGo('exp')">Spent<b class="red">${fmt(spent)}</b></div><div class="tile" onclick="dashGo('inc')">Still to come in<b class="grn">${fmt(comeIn)}</b></div><div class="tile" onclick="dashGo('exp')">Still to go out<b class="red">${fmt(goOut)}</b></div></div>`;
  const debtTiles=`<div class="g"><div class="tile" onclick="dashGo('debt')">Money owed to me<b class="grn">${fmt(owed)}</b></div><div class="tile" onclick="dashGo('debt')">Money I owe<b class="red">${fmt(owe)}</b></div></div>`;
- return {sum:head+safeCard()+limAlertCard()+gapBox()+(TB.some(t=>D[t].length)?'<div class="hfb"><span class="mu">Tap a heading to see the details.</span><button class="s" onclick="hAll(1)">Open all</button><button class="s" onclick="hAll(0)">Close all</button></div>':'')+'<div class="dg">'+fiveQ()+assistHome()+healthHome()+goalHome()+loanHomeCard()+quoteCard()+'</div>',det};
+ return {sum:head+safeCard()+limAlertCard()+gapBox()+(TB.some(t=>D[t].length)?'<div class="hfb"><span class="mu">Tap a heading to see the details.</span><button class="s" onclick="hAll(1)">Open all</button><button class="s" onclick="hAll(0)">Close all</button></div>':'')+'<div class="dg">'+fiveQ()+assistHome()+healthHome()+goalHome()+nbHomeCard()+loanHomeCard()+quoteCard()+'</div>',det};
 }
 function home(){return dash().sum}
 function hAll(on){['q1','q2','q3','q4','q5','asst','hlth','goal'].forEach(k=>OPEN.set('home|h|'+k,!!on));go()}
@@ -1071,7 +1118,7 @@ function list(t,nb){
  else if(by==='key')body=group(A,r=>t==='inc'?(r.src||'Unspecified'):catOf(r)).sort((a,b)=>sum(b[1],r=>n(r.amt))-sum(a[1],r=>n(r.amt))).map(([k,L])=>fd(['g',k],`${esc(k)} · ${L.length}`,L,cards(L),false,'fold sub')).join('');
  else body=group(A,r=>r.date?r.date.slice(0,4):'Undated').sort((a,b)=>b[0].localeCompare(a[0])).map(([y,YR],yi)=>fd(['y',y],`${esc(y)} · ${YR.length} records`,YR,group(YR,r=>(r.date||'Undated').slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,MR],mi)=>fd(['m',m],`${esc(ml(m))} · ${MR.length}`,MR,cards(MR),yi===0&&mi===0,'fold sub')).join(''),yi===0,'fold')).join('');
  return (nb?'':bar(1))+`<div class="tot"><span>${t==='inc'?'Total income':'Total spent'}</span><b>${fmt(tot)}</b></div><p class="mu" style="margin:0 0 6px">${lbl[0]} ${fmt(pd)} · ${lbl[1]} ${fmt(tot-pd)}</p>`+
- `${t==='exp'&&S.cat?`<p class="mu">Category: ${esc(S.cat)} <button class="s" onclick="S.cat='';go()">Clear</button></p>`:''}${t==='inc'&&S.src?`<p class="mu">Source: ${esc(S.src)} <button class="s" onclick="S.src='';go()">Clear</button></p>`:''}<div class="r"><button class="b" onclick="openF('${t}')">+ Add one</button><button class="s" onclick="openB('${t}')">+ Add several</button></div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>`+body}
+ `${t==='exp'&&S.cat?`<p class="mu">Category: ${esc(S.cat)} <button class="s" onclick="S.cat='';go()">Clear</button></p>`:''}${t==='inc'&&S.src?`<p class="mu">Source: ${esc(S.src)} <button class="s" onclick="S.src='';go()">Clear</button></p>`:''}<div class="r"><button class="b" onclick="openF('${t}')">+ Add one</button><button class="s" onclick="openB('${t}')">+ Add several</button></div>`+body}
 const doneOn=(k,b)=>k==='xin'?sum(D.inc.filter(e=>(e.date||'').slice(0,7)===curM()&&(e.src||'').trim().toLowerCase()===(b.item||'').trim().toLowerCase()),e=>n(e.paid)):spentOn(b);
 function gap(){const B=D.bud.filter(budIn),XI=D.xin.filter(budIn),m=curM(),I=D.inc.filter(r=>(r.date||'').slice(0,7)===m);
  const xrec=b=>sum(I.filter(e=>(e.src||'').trim().toLowerCase()===(b.item||'').trim().toLowerCase()),e=>n(e.amt));
@@ -1117,7 +1164,7 @@ function receiveExpected(id){const b=D.xin.find(x=>x.id===id);if(!b)return;const
 function openF(t,id,pre){const r=id?D[t].find(x=>x.id===id):null;S.y=scrollY;S.f={t,id,pre:pre||{}};go();scrollTo(0,0)}
 function formView(){
  if(S.f.rem)return remView();
- if(S.f.imp)return impView();
+ if(S.f.nb)return nbView();
  if(S.f.quick)return quickView();
  if(S.f.bulk)return bulkView();
  const {t,id,pre}=S.f,r=id?D[t].find(x=>x.id===id):null;
@@ -1395,7 +1442,6 @@ function more(){
  return bar(true)+'<div class="rwide">'+repBlock()+'</div>'+xlBlock()+`
  <h2>Currency</h2><div class="c"><label for="cur">Choose your money</label><select id="cur" onchange="setCur(this.value)">${curOpts(D.cur)}</select><p class="mu">Changes only the sign shown on amounts.</p></div>
  ${subCard()}<h2>Help &amp; contact</h2><div class="c"><p class="mu" style="margin-top:0">Money Toolkit 1.0 · Questions or ideas? Cyrus is happy to help.</p><button class="s" style="margin:0 8px 8px 0" onclick="showGuide()">📘 Read the guide</button>${isApp()?'':'<button class="s" style="margin:0 8px 8px 0" onclick="installApp()">📲 Install app</button>'}<button class="b" onclick="contactBox()">Contact Cyrus · 0720 872 582</button></div>${revCard()}${remCard()}${lockCard()}${syncCard()}
- <h2>Import from messages</h2><div class="c"><p class="mu" style="margin-top:0">Paste your M-Pesa or bank messages. The app finds each payment and asks what it was for.</p><button class="b" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>
  <h2>Backup &amp; restore</h2><div class="c"><p class="mu">Save a backup file weekly and keep it safe.</p>
  <button class="b" onclick="backup()">Save backup (keeps everything)</button>
  <button class="s" onclick="csv()">Send records to Excel</button>
@@ -1408,7 +1454,7 @@ function backup(){D.lastBackup=Date.now();save();dl('Money Toolkit backup '+fDay
 function homeTop(){return syncBanner()+homeTop0()}
 function homeTop0(){const has=TB.some(t=>D[t].length),old=D.lastBackup?(Date.now()-D.lastBackup)/864e5:999;
  return curCard()+
- (!S.f?`<div class="c" onclick="openImp()" style="cursor:pointer"><b>📩 Import bank &amp; M-Pesa messages</b><p class="mu" style="margin:4px 0 0">Paste your messages, then say what each payment was for. Quick way to fill in Money In, Money Out and transfers.</p></div>`:'')+
+ 
  (has&&old>14?`<div class="c" style="border-color:var(--gd)"><b>Save your records</b><p class="mu">Last backup: ${D.lastBackup?'over 2 weeks ago':'none yet'}.</p><button class="b" onclick="backup()">Save backup now</button></div>`:'')}
 function restore(el){const f=el.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const d=JSON.parse(rd.result);if(!d||typeof d!=='object'||!TB.some(k=>Array.isArray(d[k])))throw 0;if(await uiConfirm('Replace all current records with this backup? Export your current backup first if needed.'+(gget('on')==='1'?'\n\nEmail backup is ON: your email backup will also be updated.':''))){D=Object.assign({inc:[],exp:[],bud:[],xin:[],debt:[],acc:[],ast:[],bill:[],tr:[],goal:[],cur:'KSh'},d);TB.forEach(t=>{D[t]=Array.isArray(D[t])?D[t]:[];D[t].forEach(r=>{delete r.scope;delete r.who;delete r.costs;});});delete D.ids;save();S.who='';S.m='';go();uiAlert('Backup imported successfully.')}}catch(e){uiAlert('That is not a valid PREPFIX JSON backup.')}};rd.readAsText(f)}
 // ===== Backup by email: the user's records are kept safe under their email, restored on any phone with a code sent to that email =====
@@ -1775,7 +1821,7 @@ if(LOCKED)showLock(true);
 
 render();
 if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!sessionStorage.getItem('sw0')&&!navigator.serviceWorker.controller)return;rl=true;location.reload()});
-navigator.serviceWorker.register('sw.js?v=1.0.12',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
+navigator.serviceWorker.register('sw.js?v=1.0.14',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
 
 
 // ===== Full guide (the ? button): numbered sections that unfold, contents list, back to contents =====
@@ -1867,10 +1913,6 @@ const GUIDE=[
 <h4>16.4 “Please connect to the internet”</h4><p>The app needs internet at least once every 7 days to confirm your subscription. Connect, then open it again.</p>
 <h4>16.5 The M-Pesa prompt did not come</h4><p>Check the number, make sure the phone is on and has network, then tap Pay again. If money left your M-Pesa but the app did not open, contact us with the M-Pesa message.</p>
 <h4>16.6 Backup says “confirm your email”</h4><p>Tap <b>Confirm email</b>, type your email and the new code we send you.</p>`],
-['Import from bank and M-Pesa messages',`
-<h4>18.1 What it does</h4><p>Instead of typing every payment, copy your M-Pesa or bank messages and paste them into the app. It finds each payment, works out if it is <b>Money out</b>, <b>Money in</b> or <b>Moved</b> between your own accounts, and then asks you one thing: <b>What was it for?</b></p>
-<h4>18.2 How to do it</h4><ol><li>Open <b>Home</b> (or Accounts, Money In, Money Out) and tap <b>Import bank / M-Pesa messages</b>.</li><li>Paste the messages and tap <b>Read messages</b>.</li><li>For each payment, type what it was for (Food, Rent, Fare…). Switch it to Money in or Moved if the app guessed wrong.</li><li>Check the account at the top, then tap <b>Save</b>.</li></ol>
-<h4>18.3 Good to know</h4><ul><li>Your messages are read on your phone only. Nothing is sent anywhere.</li><li>Messages you already imported are marked and not added twice.</li><li>The app remembers what you typed for a person or shop, and fills it in next time.</li><li>M-Pesa and bank charges can be saved as their own Money out line.</li><li>Records dated before an account’s start date will show in your lists but will not change that account’s balance.</li></ul>`],
 ['Contact and help',`
 <p>Questions, a problem, or an idea for the app? Tap <b>CONTACT</b> at the bottom of the screen, or <b>Reports → Help &amp; contact</b>. You can WhatsApp, call, text or email.</p>
 <h4>17.1 Reviews</h4><p>In <b>Reports → Reviews</b> you can read what other users say and <b>write your own review</b> (1 to 5 stars and a few words). Everyone using the app can see it; your phone number is not shown. You can edit your review at any time.</p><p><b>Cyrus Ireri (PREPFIX)</b> · 0720 872 582 · irericyrus004@gmail.com</p>`]
@@ -1941,212 +1983,6 @@ function pCycle(c){const PCYC=window.PCYC||(window.PCYC={});if(PCYC[c])return PC
 function pDay(k){const c=Math.floor(k/90),p=pCycle(c)[k-c*90],cat=PCATS[p[0]];return[cat,PRINCIPLES[cat][p[1]]]}
 function quoteCard(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)+0,[c,q]=pDay(Math.max(0,k));
  return `<div class="c qd"><div class="qh">Money principle of the day · ${esc(c)}</div><p class="qt">${esc(q[0])}</p><p class="qa"><b>Apply it:</b> ${esc(q[1])}</p></div>`}
-
-/* ===== Import from bank & M-Pesa messages: parser (runs only on this phone) ===== */
-const IMP_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
-const IMP_BANKRX='equity|kcb|co-?op(?:erative)?|absa|ncba|stanbic|family bank|dtb|diamond trust|i&m|i and m|stanchart|standard chartered|sidian|national bank|nbk|gulf african|ecobank|bank of africa|credit bank|prime bank|victoria|spire bank|uba|citibank|hf group|dubai bank|access bank|m-?oko|equitel|eazzy';
-const impNum=s=>{const v=parseFloat(String(s||'').replace(/,/g,''));return isNaN(v)?0:v};
-const impAmtRx=/(?:KES|KSH?S?|Ksh?s?|\$|USD)\.?\s*([\d][\d,]*(?:\.\d{1,2})?)/gi;
-function impYear(y){y=+y;return y<100?2000+y:y}
-function impIso(y,m,d){y=+y;m=+m;d=+d;if(!(m>=1&&m<=12&&d>=1&&d<=31))return '';return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
-function impDate(t){let m;
- if((m=/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/.exec(t)))return impIso(m[1],m[2],m[3]);
- if((m=/\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})\b/.exec(t)))return impIso(impYear(m[3]),m[2],m[1]);
- if((m=/\b(\d{1,2})[-\s]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\s,.]*(\d{2,4})\b/i.exec(t)))return impIso(impYear(m[3]),IMP_MON[m[2].toLowerCase()],m[1]);
- return ''}
-function impHash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
-const impKey=w=>String(w||'').toLowerCase().replace(/\s+for account\b.*$/,'').replace(/[0-9+\-()\s]+$/,'').replace(/\s+/g,' ').trim();
-const impClean=s=>String(s||'').replace(/\s+/g,' ').replace(/[\s.,;:\-]+$/,'').trim();
-function impAmounts(t){const out=[];let m;impAmtRx.lastIndex=0;
- while((m=impAmtRx.exec(t))){const v=impNum(m[1]);const pre=t.slice(Math.max(0,m.index-32),m.index).toLowerCase();
-  let role='main';
-  if(/bal|available|avail|limit|outstanding/.test(pre))role='bal';
-  else if(/cost|fee|charge|commission|excise|duty/.test(pre))role='fee';
-  out.push({v,role,i:m.index})}
- return out}
-/* split a pasted block into single messages */
-function impSplit(text){
- text=String(text||'').replace(/\r/g,'');
- const code=/\b[A-Z0-9]{10}\s+Confirmed/g,
-  start=l=>/^([A-Z0-9]{10}\s+Confirmed|Dear\b|[A-Za-z][A-Za-z0-9 &.]{1,20}:\s)/i.test(l);
- let out=[];
- text.split(/\n\s*\n+/).map(s=>s.trim()).filter(Boolean).forEach(p=>{
-  const lines=p.split('\n').map(s=>s.trim()).filter(Boolean);let msgs=[];
-  if(lines.length>1&&lines.every(l=>l.length>25&&/(?:KES|KSH|\$|USD)\s*[\d]/i.test(l)))msgs=lines;
-  else lines.forEach(l=>{if(!msgs.length||start(l)||l.length>=40)msgs.push(l);else msgs[msgs.length-1]+=' '+l});
-  msgs.forEach(m=>{const idx=[];let x;code.lastIndex=0;while((x=code.exec(m)))idx.push(x.index);
-   if(idx.length>1)idx.forEach((a,k)=>out.push(m.slice(a,k+1<idx.length?idx[k+1]:m.length).trim()));else out.push(m)})});
- return out}
-/* read an "SMS Backup & Restore" XML file, if that is what was uploaded */
-function impFromXml(x){const out=[];const re=/<sms\b[^>]*>/gi;let m;
- const dec=s=>String(s).replace(/&#10;/g,' ').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
- while((m=re.exec(x))){const a=m[0],b=/\bbody="([^"]*)"/.exec(a),d=/\bdate="(\d{10,13})"/.exec(a);if(!b)continue;
-  let iso='';if(d){const dt=new Date(+d[1]);iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
-  out.push({text:dec(b[1]),date:iso})}
- return out}
-/* one message in, one transaction out (or {skip}) */
-function impParse(raw,fbDate){
- const t=String(raw||'').replace(/\s+/g,' ').trim();if(t.length<15)return null;
- const mp=/\b([A-Z0-9]{10})\s+Confirmed/i.exec(t),isMp=!!mp||/m-?pesa/i.test(t)&&/\bconfirmed\b/i.test(t);
- const am=impAmounts(t),main=am.find(a=>a.role==='main'),fee=am.find(a=>a.role==='fee'),bal=am.find(a=>a.role==='bal');
- const base={raw:t,fee:fee?fee.v:0,bal:bal?bal.v:0};
- if(/\bfuliza\b/i.test(t)&&!/\bsent to\b|\bpaid to\b/i.test(t))return{skip:'Fuliza message',raw:t};
- if(/\b(reversal|reversed)\b/i.test(t))return{skip:'Reversal message',raw:t};
- if(/\b(failed|declined|insufficient|incorrect pin|cancelled)\b/i.test(t)&&!/\bconfirmed\b/i.test(t))return{skip:'Failed payment',raw:t};
- if(/\b(otp|one[- ]time|verification code|password|pin is)\b/i.test(t)&&!/credited|debited/i.test(t))return{skip:'Not a payment',raw:t};
- if(!main||!(main.v>0))return null;
- const date=impDate(t)||fbDate||'';
- if(isMp){
-  const ref=mp?mp[1].toUpperCase():'mp:'+impHash(t),r={...base,src:'mpesa',ref,date,amt:main.v,who:'',kind:'exp',from:'',to:'',hint:''};
-  let m;const bankName=new RegExp('^('+IMP_BANKRX+')\\b','i');
-  if((m=/you have received\s+Ksh?\.?\s*[\d,.]+\s+from\s+(.+?)\s+on\s+\d/i.exec(t))){
-   r.kind='inc';r.who=impClean(m[1]);r.fee=0;
-   if(bankName.test(r.who)||/\b(bank|sacco)\b/i.test(r.who)){r.kind='tr';r.from='bank';r.to='mpesa';r.hint='Looks like money moved from your bank.'}
-   return r}
-  if(/\bwithdraw\b/i.test(t)){r.kind='tr';r.from='mpesa';r.to='cash';m=/withdraw\s+Ksh?\.?\s*[\d,.]+\s+from\s+(.+?)\s+new\s+m-?pesa/i.exec(t);r.who='Cash withdrawal'+(m?' · '+impClean(m[1]):'');r.hint='Cash taken out at an agent.';return r}
-  if(/\bgive\b.*\bcash to\b/i.test(t)||/\bdeposit(ed)?\b.*\bagent\b/i.test(t)){r.kind='tr';r.from='cash';r.to='mpesa';m=/cash to\s+(.+?)\s+new\s+m-?pesa/i.exec(t);r.who='Cash deposit'+(m?' · '+impClean(m[1]):'');r.hint='Cash put into M-Pesa at an agent.';return r}
-  if(/airtime/i.test(t)&&/\bbought\b/i.test(t)){r.who='Airtime';r.kind='exp';r.purpose='Airtime & data';return r}
-  if((m=/(?:transferred|moved)\s+to\s+(m-?shwari|kcb[\s-]*m-?pesa|fixed deposit|lock savings)/i.exec(t))||/to your m-?shwari/i.test(t)){r.kind='tr';r.from='mpesa';r.to='save';r.who=m?m[1]:'M-Shwari';r.hint='Savings move.';return r}
-  if((m=/(?:transferred|moved)\s+from\s+(m-?shwari|kcb[\s-]*m-?pesa)/i.exec(t))||/from your m-?shwari/i.test(t)){r.kind='tr';r.from='save';r.to='mpesa';r.who=m?m[1]:'M-Shwari';r.hint='Savings move.';return r}
-  if((m=/\bpaid to\s+(.+?)\.?\s+on\s+\d/i.exec(t))){r.who=impClean(m[1]);return r}
-  if((m=/\bsent to\s+(.+?)\s+on\s+\d/i.exec(t))){r.who=impClean(m[1]);
-   if(bankName.test(r.who)){r.kind='tr';r.from='mpesa';r.to='bank';r.hint='Sent to a bank. If it was a payment, tap Money out.'}
-   return r}
-  if(/\byou have received\b|\bdeposited to your\b|\bcredited\b/i.test(t)){r.kind='inc';r.who='M-Pesa received';r.fee=0;return r}
-  if(/\bbought\b|\bpaid\b|\bsent\b/i.test(t)){r.who='M-Pesa payment';return r}
-  return null}
- /* bank (or any other SMS with an amount and a credit/debit word) */
- const cr=t.search(/\b(credited|credit of|deposit(?:ed)?|received|inward|salary|has been received)\b/i),
-       dr=t.search(/\b(debited|debit|withdr[ae]w(?:n|al)?|paid|purchase|spent|sent|payment|charged|pos|atm)\b/i);
- if(cr<0&&dr<0)return null;
- const credit=cr>=0&&(dr<0||cr<dr),bankM=new RegExp('\\b('+IMP_BANKRX+')\\b','i').exec(t);
- const r={...base,src:'bank',bank:bankM?bankM[1]:'',ref:'',date,amt:main.v,who:'',kind:credit?'inc':'exp',from:'',to:'',hint:''};
- const rf=/\b(?:ref(?:erence)?|txn|trx|transaction)\s*(?:no|id|#)?\s*[:.\-]?\s*([A-Z0-9]{6,20})\b/i.exec(t);
- r.ref=rf&&/\d/.test(rf[1])?rf[1].toUpperCase():'b:'+r.date+':'+main.v+':'+(credit?'c':'d')+':'+impHash(t);
- const wr=/\b(?:to|from|at|towards|beneficiary|payee|sender|by)\s*[:\-]?\s+([A-Za-z0-9][A-Za-z0-9 &.'\/\-]{2,40}?)(?=\s+(?:on|at|ref|via|acc|a\/c|account|bal|avail|using|for|has|and|kes|ksh)\b|[.,;]|\s*$)/gi,
-  tail=t.slice(Math.max(0,(credit?cr:dr)));let w;
- while((w=wr.exec(tail))){const c=impClean(w[1]);if(!/^(your|you|the|a|an|account|a\/c|acc|my)\b/i.test(c)&&!/\d{6,}/.test(c)){r.who=c;break}}
- if(!r.who)r.who=(r.bank?r.bank.toUpperCase()+' ':'')+(credit?'deposit':'payment');
- if(/\b(m-?pesa|mpesa|mobile money|airtel money|equitel|eazzy ?pay|to mobile|mobile transfer|pesalink)\b/i.test(t)){
-  r.kind='tr';r.from=credit?'mpesa':'bank';r.to=credit?'bank':'mpesa';r.who=credit?'M-Pesa to bank':'Bank to M-Pesa';r.hint=credit?'Looks like money coming from M-Pesa.':'Looks like money sent to M-Pesa.'}
- return r}
-/* parse a whole paste; returns {rows,skipped,dups} */
-function impParseAll(items){const seen=new Set(),rows=[],skipped=[];
- items.forEach(it=>{const x=typeof it==='string'?{text:it,date:''}:it,p=impParse(x.text,x.date);
-  if(!p)return;if(p.skip){skipped.push(p);return}
-  if(seen.has(p.ref))return;seen.add(p.ref);rows.push(p)});
- /* the same move can show up twice (once from the bank, once from M-Pesa) */
- const mv=new Set();rows.forEach(r=>{if(r.kind!=='tr')return;const k=[r.date,r.amt,[r.from,r.to].sort().join('>')].join('|');if(mv.has(k)){r.dupmove=1}else mv.add(k)});
- return{rows,skipped}}
-
-/* ===== Import from messages: screens and saving ===== */
-let IMP=null;
-const IMP_KL={mpesa:'M-Pesa',bank:'Bank',cash:'Cash',save:'Savings (e.g. M-Shwari)'};
-const impMapGet=()=>{try{return JSON.parse(gget('impmap')||'{}')||{}}catch(e){return{}}};
-function openImp(){S.y=scrollY;IMP={step:1,text:'',rows:[],skipped:[],fees:true,def:{}};S.f={imp:1};go();scrollTo(0,0)}
-function impAccFor(kind,bank){if(!kind)return '';const L=D.acc.filter(a=>a.kind===kind);
- if(kind==='bank'&&bank){const k=String(bank).toLowerCase().replace(/[^a-z0-9]/g,'');const b=L.find(a=>String(a.name).toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(k)>-1);if(b)return b.id}
- return L.length?L[0].id:''}
-function impHave(){const s=new Set();['inc','exp','tr'].forEach(t=>D[t].forEach(r=>{if(r.ref)s.add(r.ref)}));return s}
-async function impFile(el){const f=el.files&&el.files[0];if(!f)return;
- try{IMP.text=await f.text();impRead()}catch(e){uiAlert('Could not read that file. Try copying the messages and pasting them instead.')}}
-function impRead(){const txt=IMP.text||'';if(!txt.trim()){uiAlert('Paste your messages in the box first.');return}
- const items=/<sms\b/i.test(txt)?impFromXml(txt):impSplit(txt).map(x=>({text:x,date:''})),P=impParseAll(items);
- if(!P.rows.length){uiAlert('I could not find any payments in that text. Paste the whole message, including the amount (for example “Ksh500.00 sent to …”).');return}
- const have=impHave(),map=impMapGet(),bankRx=new RegExp(IMP_BANKRX,'i'),def={};
- const rows=P.rows.map(p=>{const bn=p.bank||((bankRx.exec(p.who)||[])[0]||''),sk=p.src==='mpesa'?'mpesa':'bank';
-  let acc='',from='',to='';
-  if(p.kind==='tr'){from=impAccFor(p.from,bn);to=impAccFor(p.to,bn);if(from&&from===to)to=''}else acc=impAccFor(sk,bn);
-  const key=impKey(p.who),dup=have.has(p.ref);
-  return{on:!dup&&!p.dupmove,dup,dupmove:!!p.dupmove,kind:p.kind,date:p.date||today(),amt:p.amt,fee:p.fee,who:p.who,ref:p.ref,src:p.src,sk,
-   purpose:p.purpose||map[key]||'',mem:!p.purpose&&!!map[key],acc,from,to,fk:p.from||'',tk:p.to||'',hint:p.hint||''}});
- rows.sort((a,b)=>String(b.date).localeCompare(a.date));
- rows.forEach(r=>{[r.kind==='tr'?r.fk:r.sk,r.kind==='tr'?r.tk:''].forEach(k=>{if(k&&def[k]===undefined)def[k]=impAccFor(k,'')})});
- IMP.rows=rows;IMP.skipped=P.skipped;IMP.def=def;IMP.step=2;go();scrollTo(0,0)}
-function impSet(i,k,v,re){IMP.rows[i][k]=v;if(re)go()}
-function impAll(on){IMP.rows.forEach(r=>{if(!on||(!r.dup&&!r.dupmove))r.on=!!on});go()}
-function impKind(i,k){const r=IMP.rows[i];if(r.kind===k)return;
- const pick=()=>r.kind==='tr'?(r.fk===r.sk?r.from:r.tk===r.sk?r.to:(r.from||r.to)):r.acc;
- if(k==='tr'){if(r.kind==='exp'){r.from=r.acc;r.to='';r.fk=r.sk;r.tk=''}else{r.to=r.acc;r.from='';r.tk=r.sk;r.fk=''}}
- else{const a=pick();if(r.kind==='tr')r.acc=a||''}
- r.kind=k;go()}
-async function impNewAcc(kind){
- const nm=((await uiPrompt('Name of the new account (for example M-Pesa, Equity Bank, Cash at home):',IMP_KL[kind]&&kind!=='bank'&&kind!=='save'?IMP_KL[kind]:''))||'').trim();if(!nm)return '';
- const ob=await uiPrompt('How much is in “'+nm+'” right now? (Type 0 if you are not sure. You can correct it later.)','0');if(ob==null)return '';
- const a={id:uid(),name:nm,kind:kind||guessKind(nm),amt:n(ob),date:today(),note:''};D.acc.push(a);save();return a.id}
-async function impAccSet(i,k,el){let v=el.value;
- if(v==='__new'){const r=IMP.rows[i];v=await impNewAcc(k==='acc'?r.sk:(k==='from'?r.fk:r.tk));if(!v){el.value=IMP.rows[i][k]||'';return}}
- IMP.rows[i][k]=v;go()}
-async function impDef(kind,el){let v=el.value;
- if(v==='__new'){v=await impNewAcc(kind);if(!v){el.value=IMP.def[kind]||'';return}}
- IMP.def[kind]=v;IMP.rows.forEach(r=>{if(r.kind==='tr'){if(r.fk===kind)r.from=v;if(r.tk===kind)r.to=v;if(r.from&&r.from===r.to){if(r.fk===kind)r.from='';else r.to=''}}else if(r.sk===kind)r.acc=v});go()}
-function impPurpose(i,v){const r=IMP.rows[i];r.purpose=v.trim();r.mem=false;const key=impKey(r.who);
- if(r.purpose&&key){let ch=false;IMP.rows.forEach(x=>{if(x!==r&&x.kind===r.kind&&impKey(x.who)===key&&!x.purpose){x.purpose=r.purpose;ch=true}});if(ch)go()}}
-function impOld(){let c=0;IMP.rows.forEach(r=>{if(!r.on)return;const ids=r.kind==='tr'?[r.from,r.to]:[r.acc];
- if(ids.some(id=>{const a=id&&D.acc.find(x=>x.id===id);return a&&a.date&&String(r.date)<a.date}))c++});return c}
-function impSel(i,k,v,out){return `<select onchange="impAccSet(${i},'${k}',this)"><option value="">${out?'Outside (not one of my accounts)':'— Not linked —'}</option>`+D.acc.map(a=>`<option value="${a.id}" ${a.id===v?'selected':''}>${esc(a.name)}</option>`).join('')+`<option value="__new">+ Add a new account…</option></select>`}
-function impCountTxt(t){if(!t||!t.trim())return 'Copy one message or many, then tap Paste. You can paste again to add more.';const k=/<sms\b/i.test(t)?impFromXml(t).length:impSplit(t).length;return k+' message'+(k===1?'':'s')+' in the box'}
-function impPrevHtml(t){if(!t||!t.trim())return '';
- const items=/<sms\b/i.test(t)?impFromXml(t):impSplit(t).map(x=>({text:x,date:''})),P=impParseAll(items),R=P.rows.slice().sort((a,b)=>String(b.date||'').localeCompare(a.date||''));
- if(!R.length)return '<div class="c"><b>Preview</b><p class="mu" style="margin:4px 0 0">No payments found yet. Paste the whole message, including the amount.</p></div>';
- const lab={exp:['Money out','red','−'],inc:['Money in','grn','+'],tr:['Moved','','']};
- return `<div class="c"><b>Preview · ${R.length} payment${R.length===1?'':'s'} found</b>${P.skipped.length?`<span class="mu"> · ${P.skipped.length} skipped</span>`:''}<p class="mu" style="margin:2px 0 6px">This is how they will appear. Tap <b>Read messages</b> to say what each was for.</p>`+
- R.slice(0,40).map(r=>{const l=lab[r.kind];return `<div class="row" style="padding:7px 0;border-top:1px solid var(--ln);align-items:flex-start"><span><b>${esc(r.who)}</b><br><span class="mu">${esc(dShow(r.date||today()))} · ${r.src==='mpesa'?'M-Pesa':'Bank'} · <span class="t">${l[0]}</span></span></span><b class="${l[1]}" style="white-space:nowrap">${l[2]}${fmt(r.amt)}</b></div>`}).join('')+
- (R.length>40?`<p class="mu" style="margin:6px 0 0">…and ${R.length-40} more</p>`:'')+'</div>'}
-let IMPT=null;
-function impCount(){const e=document.getElementById('im_cnt');if(e)e.textContent=impCountTxt(IMP.text);clearTimeout(IMPT);IMPT=setTimeout(()=>{const v=document.getElementById('im_prev');if(v&&IMP&&IMP.step===1)v.innerHTML=impPrevHtml(IMP.text)},350)}
-async function impPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
- if(!t||!t.trim()){uiAlert('I could not read your clipboard. Press and hold inside the box and tap Paste instead.');return}
- IMP.text=(IMP.text&&IMP.text.trim()?IMP.text.replace(/\s+$/,'')+'\n\n':'')+t.trim();go()}
-function impView(){
- if(!IMP)IMP={step:1,text:'',rows:[],skipped:[],fees:true,def:{}};
- if(IMP.step===1)return `<h2>Import from messages</h2><div class="c">
- <p class="mu" style="margin-top:0">Copy your M-Pesa or bank messages and paste them here. The app reads them on this phone only. Nothing is sent anywhere.</p>
- <label for="im_t">Paste your messages</label><textarea id="im_t" rows="9" placeholder="Paste one message or many. For example:&#10;QGH7ABC123 Confirmed. Ksh500.00 sent to JOHN…" oninput="IMP.text=this.value;impCount()">${esc(IMP.text)}</textarea>
- <p class="mu" id="im_cnt" style="margin:2px 0 0">${impCountTxt(IMP.text)}</p>
- <div class="r" style="margin-top:6px"><button class="s" style="margin:0" onclick="impPaste()">📋 Paste from clipboard (adds to the box)</button><button class="s" style="margin:0" onclick="IMP.text='';go()">Clear</button></div>
- <div id="im_prev">${impPrevHtml(IMP.text)}</div>
- <div class="r" style="margin-top:10px"><button class="b" onclick="impRead()">Read messages</button><button class="s" style="margin:0" onclick="closeF()">Cancel</button></div>
- <label style="margin-top:14px">Or choose a saved file (.txt, .csv, or an SMS Backup &amp; Restore .xml)</label><input type="file" accept=".txt,.csv,.xml,text/plain,text/csv,text/xml,application/xml" onchange="impFile(this)"></div>
- <details class="fold"${fk('impHelp')}><summary><span>How do I copy my messages?</span></summary><div class="c"><ol style="margin:0;padding-left:20px">
- <li>Open your <b>Messages</b> app and find the M-Pesa or bank messages.</li><li>Press and hold a message, tap <b>Select</b>, tick as many messages as you like, then tap <b>Copy</b>. Or copy one message at a time.</li><li>Tap <b>Paste from clipboard</b> after each copy. Every paste is added to the box, so you can build up a long list.</li><li>Come back here, press in the box above and tap <b>Paste</b>.</li><li>Tap <b>Read messages</b>, then say what each payment was for.</li></ol>
- <p class="mu">Works with M-Pesa (sent, paid, received, withdrawals, airtime) and most Kenyan bank alerts (debited / credited). A message you already imported is marked so it is not added twice.</p></div></details>`;
- const R=IMP.rows,on=R.filter(r=>r.on).length,fees=sum(R.filter(r=>r.on&&r.kind!=='inc'),r=>n(r.fee)),old=impOld(),ks=Object.keys(IMP.def);
- const incList=`<datalist id="impInc">${[...new Set(D.inc.map(x=>x.src).concat(['Salary','Sales','Business','Casual work','Farm produce','Gift','Refund']).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
- const row=(r,i)=>{const X=r.kind==='inc',T=r.kind==='tr',tb=(k,l)=>`<button type="button" class="${r.kind===k?'b':'s'}" style="padding:8px 2px;margin:0;font-size:13px" onclick="impKind(${i},'${k}')">${l}</button>`;
-  return `<div class="c" style="${r.on?'':'opacity:.6'}"><div class="row"><label class="ck" style="display:flex;gap:10px;align-items:center;margin:0;font-size:15px;color:var(--tx)"><input type="checkbox" ${r.on?'checked':''} onchange="impSet(${i},'on',this.checked,1)"><b>${esc(r.who)}</b></label><b class="${X?'grn':T?'':'red'}">${X?'+':T?'':'−'}${fmt(r.amt)}</b></div>
-  <div class="mu" style="margin:2px 0 0 32px">${esc(dShow(r.date))} · ${r.src==='mpesa'?'M-Pesa':'Bank'}${r.fee>0&&!X?' · charge '+fmt(r.fee):''}${r.dup?' · <b class="amb">Already in your records</b>':''}${r.dupmove?' · <b class="amb">Same move as another message</b>':''}</div>
-  ${r.hint&&T?`<div class="mu" style="margin:2px 0 0 32px">${esc(r.hint)}</div>`:''}
-  <div class="r" style="gap:6px;margin:10px 0 2px">${tb('exp','Money out')}${tb('inc','Money in')}${tb('tr','Moved')}</div>
-  <label>${T?'Note (optional)':'What was it for?'}</label><input value="${esc(r.purpose)}" ${T?'':`list="${X?'impInc':'catList'}"`} placeholder="${X?'e.g. Salary, Sales, Gift':T?'e.g. Saved to SACCO':'e.g. Food, Rent, Fare'}" autocomplete="off" oninput="IMP.rows[${i}].purpose=this.value" onchange="impPurpose(${i},this.value)">${r.mem&&r.purpose?'<div class="mu">Remembered from last time</div>':''}
-  ${T?`<div class="r"><div><label>From</label>${impSel(i,'from',r.from,1)}</div><div><label>To</label>${impSel(i,'to',r.to,1)}</div></div>`:`<label>${X?'Into account':'Paid from account'}</label>${impSel(i,'acc',r.acc,0)}`}</div>`};
- return `<h2>Say what each one was for</h2>${srcLists('exp')}${incList}
- <div class="c"><b>${R.length} payment${R.length===1?'':'s'} found</b>${IMP.skipped.length?`<span class="mu"> · ${IMP.skipped.length} skipped (Fuliza, reversals, codes)</span>`:''}
- <p class="mu" style="margin:4px 0 0">Type what each was for, or switch it to <b>Money in</b> or <b>Moved</b> (between your own accounts). Untick any you do not want.</p>
- ${ks.length?'<div style="margin-top:6px">'+ks.map(k=>`<label>${IMP_KL[k]||k} messages use this account</label><select onchange="impDef('${k}',this)"><option value="">— Not linked —</option>${D.acc.map(a=>`<option value="${a.id}" ${a.id===IMP.def[k]?'selected':''}>${esc(a.name)}</option>`).join('')}<option value="__new">+ Add a new account…</option></select>`).join('')+'</div>':''}
- ${fees>0||R.some(r=>r.fee>0)?`<label class="ck" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;color:var(--tx)"><input type="checkbox" ${IMP.fees?'checked':''} onchange="IMP.fees=this.checked;go()"> Also record the charges (${fmt(fees)})</label>`:''}
- ${old?`<p class="mu" style="margin:10px 0 0;color:var(--am)">${old} record${old===1?' is':'s are'} dated before the start date of its account. ${old===1?'It':'They'} will show in your lists and reports but will not change that account’s balance.</p>`:''}
- <div class="act"><button class="s" onclick="impAll(1)">Tick all</button><button class="s" onclick="impAll(0)">Untick all</button></div></div>
- ${R.map(row).join('')}
- <div class="r" style="margin-top:12px"><button class="b" onclick="impSave()">Save ${on} record${on===1?'':'s'}</button><button class="s" style="margin:0" onclick="IMP.step=1;go()">Back</button></div>`}
-async function impSave(){
- const R=IMP.rows.filter(r=>r.on);if(!R.length){uiAlert('Tick at least one payment to save.');return}
- const bad=R.filter(r=>r.kind==='tr'&&r.from===r.to);
- if(bad.length){uiAlert(bad.length+' moved-money item(s) need two different accounts (or “Outside” for one side): '+bad.slice(0,3).map(r=>r.who).join(', ')+(bad.length>3?'…':''));return}
- const np=R.filter(r=>r.kind!=='tr'&&!r.purpose).length;
- if(np&&!await uiConfirm(np+' payment'+(np===1?' has':'s have')+' no “what was it for?”. They will be saved with the name from the message. You can edit them later.\n\nSave anyway?'))return;
- const map=impMapGet();let e=0,i=0,t=0,f=0;
- R.forEach(r=>{const nm=r.purpose||r.who||'Payment',note=(r.src==='mpesa'?'M-Pesa':'Bank')+' · '+r.who+(r.ref&&r.ref.indexOf(':')<0?' · '+r.ref:'');
-  if(r.kind==='exp'){const p=D.exp.slice().reverse().find(x=>(x.item||'').trim().toLowerCase()===nm.toLowerCase()&&x.cat);
-   D.exp.push({id:uid(),date:r.date,item:nm,cat:p?p.cat:'',amt:r.amt,paid:r.amt,due:'',note,acc:r.acc,bm:'',plan:'',ref:r.ref});e++}
-  else if(r.kind==='inc'){D.inc.push({id:uid(),date:r.date,src:nm,amt:r.amt,paid:r.amt,due:'',note,acc:r.acc,ref:r.ref});i++}
-  else{D.tr.push({id:uid(),date:r.date,from:r.from,to:r.to,amt:r.amt,goal:'',note:r.purpose?r.purpose+' ('+note+')':note,ref:r.ref});t++}
-  if(IMP.fees&&r.kind!=='inc'&&r.fee>0){D.exp.push({id:uid(),date:r.date,item:(r.src==='mpesa'?'M-Pesa':'Bank')+' charges',cat:'Charges',amt:r.fee,paid:r.fee,due:'',note:'Charge for: '+nm,acc:r.kind==='exp'?r.acc:r.from,bm:'',plan:'',ref:r.ref+'-fee'});f++}
-  if(r.purpose&&r.kind!=='tr'){const k=impKey(r.who);if(k)map[k]=r.purpose}});
- const ks=Object.keys(map);if(ks.length>600)ks.slice(0,ks.length-600).forEach(k=>delete map[k]);gset('impmap',JSON.stringify(map));
- save();IMP=null;S.f=null;go();scrollTo(0,0);
- toast(('Saved '+(e?e+' out · ':'')+(i?i+' in · ':'')+(t?t+' moved · ':'')+(f?f+' charges':'')).replace(/ · $/,''))}
-
 </script>
 <script>
 // ===== Phones only: on a computer or tablet, show a "use your phone" page and do not start the app =====
