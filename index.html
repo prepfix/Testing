@@ -962,7 +962,7 @@ function debt(){
  const tab=S.dt==='owe'?'owe':'owed',nOwed=A.filter(d=>d.kind==='owed').length,nOwe=A.filter(d=>d.kind==='owe').length;
  const L=A.filter(d=>d.kind===tab).slice().sort((a,b)=>left(b)-left(a));
  const tabs=`<div class="dtabs"><button class="owed ${tab==='owed'?'on':''}" onclick="S.dt='owed';go()">Who owes me · ${nOwed}<b class="grn">${fmt(owedT)}</b></button><button class="owe ${tab==='owe'?'on':''}" onclick="S.dt='owe';go()">Who I owe · ${nOwe}<b class="red">${fmt(oweT)}</b></button></div>`;
- return bar()+tabs+`<div class="r"><button class="b" onclick="openF('debt',null,{kind:'${tab}'})">+ Add ${tab==='owe'?'what I owe':'what is owed to me'}</button><button class="b" onclick="openB('debt')">+ Add several</button></div>`+
+ return bar()+tabs+`<div class="r"><button class="b" onclick="openF('debt',null,{kind:'${tab}'})">+ Add ${tab==='owe'?'what I owe':'what is owed to me'}</button><button class="b" onclick="openB('debt','${tab}')">+ Add several</button></div>`+
   `<p class="mu">Biggest amount still to ${tab==='owe'?'pay':'come in'} is at the top.</p>`+
   (L.length?'<div class="dg">'+L.map(d=>card(d,tab)).join('')+'</div>':`<p class="mu">${tab==='owe'?'You have not recorded any money you owe yet.':'Nobody owes you anything recorded yet.'}</p>`);
 }
@@ -977,8 +977,9 @@ function formView(){
  const def={date:today(),rec:'y',kind:t==='acc'?'mpesa':'owe',start:curMo(),acc:lastAcc(t)};
  const val=k=>S.f.vals&&S.f.vals[k]!==undefined?S.f.vals[k]:(r?r[k]:(pre[k]!==undefined?pre[k]:def[k]));
  const sourceOptions=(t==='exp'?catDL():'')+(t==='inc'?`<datalist id="incomeSources">${[...new Set(D.inc.map(x=>x.src).concat(D.xin.map(x=>x.item)).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'');
- return `<h2>${id?'Edit':'Add'} ${TITLE[t]}</h2><div class="c">`+sourceOptions+wrapF(t,FD[t].map(([k,l,ty])=>{
+ return `<h2>${id?'Edit':'Add'} ${t==='debt'&&!id&&pre.kind?(pre.kind==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><div class="c">`+sourceOptions+wrapF(t,FD[t].map(([k,l,ty])=>{
   const v=val(k),f='f_'+k;let h;
+  if(t==='debt'&&k==='kind'&&!id&&pre.kind)return{k,h:''};
   if(ty==='scope')h=`<select id="${f}">${`<option value="Personal" ${v!=='Business'?'selected':''}>Personal</option><option value="Business" ${v==='Business'?'selected':''}>Business</option>`}</select>`;
   else if(ty==='yn')h=`<select id="${f}"><option value="y" ${v==='y'?'selected':''}>Yes, every month</option><option value="n" ${v==='n'?'selected':''}>No, one time</option></select>`;
   else if(ty==='kind')h=`<select id="${f}"><option value="owed" ${v==='owed'?'selected':''}>Someone owes me (Who owes me)</option><option value="owe" ${v==='owe'?'selected':''}>I owe someone (Who I owe)</option></select>`;
@@ -1002,16 +1003,16 @@ exp:[['item','Item','text'],['cat','Category','text'],['amt','Amount spent','num
 bud:[['item','What for?','text'],['amt','Money needed','number']],
 xin:[['item','Source (who/what will pay)','text'],['amt','Expected amount','number'],['rec','Repeats every month?','yn']],
 debt:[['person','Person','text'],['amt','Amount','number'],['paid','Paid so far','number'],['due','Due date','date']]};
-function openB(t){S.y=scrollY;S.f={t,bulk:1,sh:{date:today(),rec:'y',kind:'owe',start:curMo(),acc:lastAcc(t)},rows:[{},{},{},{},{}]};go();scrollTo(0,0)}
+function openB(t,kd){S.y=scrollY;S.f={t,bulk:1,fixk:kd||'',sh:{date:today(),rec:'y',kind:kd||'owe',start:curMo(),acc:lastAcc(t)},rows:[{},{},{},{},{}]};go();scrollTo(0,0)}
 function syncB(){const f=S.f;f.rows=f.rows.map((_,i)=>{const o={};BF[f.t].forEach(([k])=>o[k]=$('#b'+i+k).value.trim());return o});
  ['date','who','rec','kind','acc','start'].forEach(k=>{const e=$('#s_'+k);if(e)f.sh[k]=e.value})}
 function addRow(){syncB();S.f.rows.push({});go();scrollTo(0,document.body.scrollHeight)}
 function bulkView(){
  const f=S.f,t=f.t,sh=f.sh,sel=(v,a)=>v===a?'selected':'';
  const who='';
- const top=SHF[t].map(k=>k==='kind'?`<label>Type (all rows)</label><select id="s_kind"><option value="owed" ${sel(sh.kind,'owed')}>Who owes me</option><option value="owe" ${sel(sh.kind,'owe')}>Who I owe</option></select>`:k==='acc'?`<label>${t==='inc'?'Received into':'Paid from'} (all rows)</label>`+accSel('s_acc',sh.acc):k==='start'?`<label>First month (all rows)</label><select id="s_start">${moOpts(sh.start||curMo(),addM(curMo(),-36),addM(curMo(),36))}</select>`:`<label>${t==='bud'?'When needed':t==='ast'?'Date valued':t==='acc'?'Date of these amounts':'Date'} (all rows)</label><input id="s_date" type="date" value="${esc(sh.date)}">`).join('')+who+
+ const top=SHF[t].map(k=>k==='kind'&&f.fixk?'':k==='kind'?`<label>Type (all rows)</label><select id="s_kind"><option value="owed" ${sel(sh.kind,'owed')}>Who owes me</option><option value="owe" ${sel(sh.kind,'owe')}>Who I owe</option></select>`:k==='acc'?`<label>${t==='inc'?'Received into':'Paid from'} (all rows)</label>`+accSel('s_acc',sh.acc):k==='start'?`<label>First month (all rows)</label><select id="s_start">${moOpts(sh.start||curMo(),addM(curMo(),-36),addM(curMo(),36))}</select>`:`<label>${t==='bud'?'When needed':t==='ast'?'Date valued':t==='acc'?'Date of these amounts':'Date'} (all rows)</label><input id="s_date" type="date" value="${esc(sh.date)}">`).join('')+who+
   '';
- return `<h2>Add several: ${TITLE[t]}</h2><div class="c">${top}</div>`+f.rows.map((r,i)=>{const F=BF[t],a=F[0];
+ return `<h2>Add several: ${f.fixk?(f.fixk==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><div class="c">${top}</div>`+f.rows.map((r,i)=>{const F=BF[t],a=F[0];
   return `<div class="c"><b>#${i+1}</b><label>${a[1]}</label><input id="b${i}${a[0]}" value="${esc(r[a[0]]||'')}"><div class="r">`+F.slice(1).map(([k,l,ty])=>`<div><label>${l}</label>${ty==='yn'?`<select id="b${i}${k}"><option value="y" ${(r[k]||'y')==='y'?'selected':''}>Yes</option><option value="n" ${r[k]==='n'?'selected':''}>No</option></select>`:`<input id="b${i}${k}" type="${ty}" ${ty==='number'?'inputmode="decimal" step="any"':''} value="${esc(r[k]||'')}">`}</div>`).join('')+`</div></div>`}).join('')+
   `<button class="s" onclick="addRow()">+ Row</button><div class="r" style="margin-top:10px"><button class="b" onclick="saveB()">Save all</button><button class="s" onclick="closeF()">Cancel</button></div><p class="mu">Empty rows are skipped.</p>`;
 }
@@ -1030,6 +1031,7 @@ async function saveF(){
  const {t,id}=S.f,o={};
  FD[t].forEach(([k,,ty])=>{const e=$('#f_'+k);if(!e)return;let v=e.value.trim();if(v==='__new')v='';o[k]=ty==='number'?(v===''?'':n(v)):v});
  const old=id?D[t].find(x=>x.id===id):null,pre=S.f.pre||{};
+ if(t==='debt'&&!o.kind)o.kind=pre.kind||(old&&old.kind)||'owe';
  if('date' in o&&!o.date&&t!=='bud')o.date=today();
  if(t==='tr'&&o.goal){const g=D.goal.find(x=>x.id===o.goal);if(g&&g.acc&&o.from!==g.acc&&o.to!==g.acc)o.to=g.acc}
  if(t==='goal'&&!o.acc){uiAlert('Choose the account where this money is kept (for example your SACCO or savings account). Tap “+ Add a new account…” if it is not there.');return}
