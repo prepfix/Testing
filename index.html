@@ -504,7 +504,7 @@ function accView(){
  <div class="g"><div class="tile" onclick="document.getElementById('astb').scrollIntoView()">Assets (value)<b>${fmt(at)}</b></div><div class="tile" onclick="dashGo('debt')">Owed to me<b class="grn">${fmt(owed)}</b></div><div class="tile" onclick="dashGo('debt')">I owe<b class="red">${fmt(owe)}</b></div><div class="tile">What I am worth<b class="${nw<0?'red':'grn'}">${fmt(nw)}</b></div></div>
  <p class="mu" style="margin-top:0">What I am worth = money in accounts + assets + money owed to me − money I owe.</p>
  <h2>My accounts</h2><p class="mu">M-Pesa, bank, SACCO, cash: what is left in each.</p>
- <div class="r"><button class="b" onclick="openF('acc')">+ Add account</button><button class="s" onclick="openB('acc')">+ Add several</button>${D.acc.length>1?`<button class="s" onclick="openF('tr')">Move money</button>`:''}</div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button><button class="s" style="margin-top:8px" onclick="openScan()">📷 Scan a notebook page</button></div>`+
+ <div class="r"><button class="b" onclick="openF('acc')">+ Add account</button><button class="s" onclick="openB('acc')">+ Add several</button>${D.acc.length>1?`<button class="s" onclick="openF('tr')">Move money</button>`:''}</div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>`+
  (H.L.length?'<div class="dg">'+H.L.map(card).join('')+'</div>':'<p class="mu">No accounts yet. Add one for each place you keep money, with what is in it today.</p>')+
  (D.acc.length&&unl?`<div class="c" style="border-color:var(--am)"><div class="row"><b class="amb">Not linked to any account</b><b>${fmt(H.un)}</b></div><p class="mu">${unl} record(s) have no account. Tap one to choose.</p>${[...H.ui.map(r=>['inc',r,'In: '+(r.src||''),n(r.paid)]),...H.ue.map(r=>['exp',r,'Out: '+(r.item||''),-n(r.paid)])].slice(0,40).map(([t,r,l,v])=>`<div class="row" style="padding:5px 2px;cursor:pointer" onclick="openF('${t}','${r.id}')"><span><span class="mu">${esc(r.date||'')}</span> ${esc(l)}</span><b class="${v<0?'red':'grn'}">${fmt(v)}</b></div>`).join('')}</div>`:'')+
  (D.tr.length?`<details class="fold"${fk('trs')}><summary><span>Money moved · ${D.tr.length}</span><b>${fmt(sum(D.tr,r=>n(r.amt)))}</b></summary>${D.tr.slice().sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).map(r=>`<div class="c"><div class="row"><b>${esc(r.from?accN(r.from):'Outside')} → ${esc(r.to?accN(r.to):'Outside')}</b><b>${fmt(r.amt)}</b></div><div class="mu">${esc(r.date||'')} ${r.note?'· '+esc(r.note):''}</div><div class="act"><button class="s" onclick="openF('tr','${r.id}')">Edit</button><button class="s dl" onclick="del('tr','${r.id}')">Delete</button></div></div>`).join('')}</details>`:'')+
@@ -1071,7 +1071,7 @@ function list(t,nb){
  else if(by==='key')body=group(A,r=>t==='inc'?(r.src||'Unspecified'):catOf(r)).sort((a,b)=>sum(b[1],r=>n(r.amt))-sum(a[1],r=>n(r.amt))).map(([k,L])=>fd(['g',k],`${esc(k)} · ${L.length}`,L,cards(L),false,'fold sub')).join('');
  else body=group(A,r=>r.date?r.date.slice(0,4):'Undated').sort((a,b)=>b[0].localeCompare(a[0])).map(([y,YR],yi)=>fd(['y',y],`${esc(y)} · ${YR.length} records`,YR,group(YR,r=>(r.date||'Undated').slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,MR],mi)=>fd(['m',m],`${esc(ml(m))} · ${MR.length}`,MR,cards(MR),yi===0&&mi===0,'fold sub')).join(''),yi===0,'fold')).join('');
  return (nb?'':bar(1))+`<div class="tot"><span>${t==='inc'?'Total income':'Total spent'}</span><b>${fmt(tot)}</b></div><p class="mu" style="margin:0 0 6px">${lbl[0]} ${fmt(pd)} · ${lbl[1]} ${fmt(tot-pd)}</p>`+
- `${t==='exp'&&S.cat?`<p class="mu">Category: ${esc(S.cat)} <button class="s" onclick="S.cat='';go()">Clear</button></p>`:''}${t==='inc'&&S.src?`<p class="mu">Source: ${esc(S.src)} <button class="s" onclick="S.src='';go()">Clear</button></p>`:''}<div class="r"><button class="b" onclick="openF('${t}')">+ Add one</button><button class="s" onclick="openB('${t}')">+ Add several</button></div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button><button class="s" style="margin-top:8px" onclick="openScan()">📷 Scan a notebook page</button></div>`+body}
+ `${t==='exp'&&S.cat?`<p class="mu">Category: ${esc(S.cat)} <button class="s" onclick="S.cat='';go()">Clear</button></p>`:''}${t==='inc'&&S.src?`<p class="mu">Source: ${esc(S.src)} <button class="s" onclick="S.src='';go()">Clear</button></p>`:''}<div class="r"><button class="b" onclick="openF('${t}')">+ Add one</button><button class="s" onclick="openB('${t}')">+ Add several</button></div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>`+body}
 const doneOn=(k,b)=>k==='xin'?sum(D.inc.filter(e=>(e.date||'').slice(0,7)===curM()&&(e.src||'').trim().toLowerCase()===(b.item||'').trim().toLowerCase()),e=>n(e.paid)):spentOn(b);
 function gap(){const B=D.bud.filter(budIn),XI=D.xin.filter(budIn),m=curM(),I=D.inc.filter(r=>(r.date||'').slice(0,7)===m);
  const xrec=b=>sum(I.filter(e=>(e.src||'').trim().toLowerCase()===(b.item||'').trim().toLowerCase()),e=>n(e.amt));
@@ -1118,7 +1118,6 @@ function openF(t,id,pre){const r=id?D[t].find(x=>x.id===id):null;S.y=scrollY;S.f
 function formView(){
  if(S.f.rem)return remView();
  if(S.f.imp)return impView();
- if(S.f.scan)return scanView();
  if(S.f.quick)return quickView();
  if(S.f.bulk)return bulkView();
  const {t,id,pre}=S.f,r=id?D[t].find(x=>x.id===id):null;
@@ -1397,7 +1396,6 @@ function more(){
  <h2>Currency</h2><div class="c"><label for="cur">Choose your money</label><select id="cur" onchange="setCur(this.value)">${curOpts(D.cur)}</select><p class="mu">Changes only the sign shown on amounts.</p></div>
  ${subCard()}<h2>Help &amp; contact</h2><div class="c"><p class="mu" style="margin-top:0">Money Toolkit 1.0 · Questions or ideas? Cyrus is happy to help.</p><button class="s" style="margin:0 8px 8px 0" onclick="showGuide()">📘 Read the guide</button>${isApp()?'':'<button class="s" style="margin:0 8px 8px 0" onclick="installApp()">📲 Install app</button>'}<button class="b" onclick="contactBox()">Contact Cyrus · 0720 872 582</button></div>${revCard()}${remCard()}${lockCard()}${syncCard()}
  <h2>Import from messages</h2><div class="c"><p class="mu" style="margin-top:0">Paste your M-Pesa or bank messages. The app finds each payment and asks what it was for.</p><button class="b" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>
- <h2>Scan a notebook page</h2><div class="c"><p class="mu" style="margin-top:0">Write your records in a notebook or on the printed page, take a photo, and check what the app read before it saves.</p><div class="r"><button class="b" onclick="openScan()">📷 Scan a notebook page</button><button class="s" style="margin:0" onclick="scanPrint()">🖨 Print a blank page</button></div></div>
  <h2>Backup &amp; restore</h2><div class="c"><p class="mu">Save a backup file weekly and keep it safe.</p>
  <button class="b" onclick="backup()">Save backup (keeps everything)</button>
  <button class="s" onclick="csv()">Send records to Excel</button>
@@ -1410,8 +1408,7 @@ function backup(){D.lastBackup=Date.now();save();dl('Money Toolkit backup '+fDay
 function homeTop(){return syncBanner()+homeTop0()}
 function homeTop0(){const has=TB.some(t=>D[t].length),old=D.lastBackup?(Date.now()-D.lastBackup)/864e5:999;
  return curCard()+
- (!S.f?`<div class="c" onclick="openScan()" style="cursor:pointer"><b>📷 Scan a notebook page</b><p class="mu" style="margin:4px 0 0">Take a photo of your handwritten records, check what was read, then save.</p></div>`:'')+
-(!S.f?`<div class="c" onclick="openImp()" style="cursor:pointer"><b>📩 Import bank &amp; M-Pesa messages</b><p class="mu" style="margin:4px 0 0">Paste your messages, then say what each payment was for. Quick way to fill in Money In, Money Out and transfers.</p></div>`:'')+
+ (!S.f?`<div class="c" onclick="openImp()" style="cursor:pointer"><b>📩 Import bank &amp; M-Pesa messages</b><p class="mu" style="margin:4px 0 0">Paste your messages, then say what each payment was for. Quick way to fill in Money In, Money Out and transfers.</p></div>`:'')+
  (has&&old>14?`<div class="c" style="border-color:var(--gd)"><b>Save your records</b><p class="mu">Last backup: ${D.lastBackup?'over 2 weeks ago':'none yet'}.</p><button class="b" onclick="backup()">Save backup now</button></div>`:'')}
 function restore(el){const f=el.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const d=JSON.parse(rd.result);if(!d||typeof d!=='object'||!TB.some(k=>Array.isArray(d[k])))throw 0;if(await uiConfirm('Replace all current records with this backup? Export your current backup first if needed.'+(gget('on')==='1'?'\n\nEmail backup is ON: your email backup will also be updated.':''))){D=Object.assign({inc:[],exp:[],bud:[],xin:[],debt:[],acc:[],ast:[],bill:[],tr:[],goal:[],cur:'KSh'},d);TB.forEach(t=>{D[t]=Array.isArray(D[t])?D[t]:[];D[t].forEach(r=>{delete r.scope;delete r.who;delete r.costs;});});delete D.ids;save();S.who='';S.m='';go();uiAlert('Backup imported successfully.')}}catch(e){uiAlert('That is not a valid PREPFIX JSON backup.')}};rd.readAsText(f)}
 // ===== Backup by email: the user's records are kept safe under their email, restored on any phone with a code sent to that email =====
@@ -2150,179 +2147,6 @@ async function impSave(){
  save();IMP=null;S.f=null;go();scrollTo(0,0);
  toast(('Saved '+(e?e+' out · ':'')+(i?i+' in · ':'')+(t?t+' moved · ':'')+(f?f+' charges':'')).replace(/ · $/,''))}
 
-
-/* ===== Scan a notebook page: photo in, records out (read on this phone) ===== */
-/*SCAN-PURE-START*/
-const SCN_HEADS=['no','category','item','amount','partial','date','account'];
-function scnLev(a,b){const m=a.length,n2=b.length;if(!m)return n2;if(!n2)return m;let p=[];for(let j=0;j<=n2;j++)p[j]=j;
- for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n2;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n2]}
-function scnHeadKey(t){const s=String(t).toLowerCase().replace(/[^a-z]/g,'');if(s.length<2)return '';if(s==='no')return 'no';
- let best='',bd=9;for(const k of SCN_HEADS){if(k==='no'||Math.abs(s.length-k.length)>2)continue;const d=scnLev(s,k);if(d<=(k.length>=6?2:k.length>=5?1:0)&&d<bd){bd=d;best=k}}return best}
-/* what kind of line is it: inc, exp, owed (I lent), owe (I owe), debt? (not sure), '' */
-function scnKind(s){const t=String(s||'').toLowerCase().replace(/[^a-z]+/g,' ').trim();if(!t)return '';
- if(/\b(lend|lent|lending|gave)\b/.test(t))return 'owed';
- if(/\b(owe|owed|borrow|borrowed)\b/.test(t))return 'owe';
- const w=t.split(' ')[0],near=(b)=>scnLev(w,b)<=Math.max(1,Math.floor(b.length/3));
- if(near('income')||/^(inc|salar)/.test(w))return 'inc';
- if(near('expense')||/^(exp|xpe|spen)/.test(w))return 'exp';
- if(near('debt')||/^deb/.test(w))return 'debt?';
- return ''}
-function scnNum(s){s=String(s==null?'':s).trim();if(!s||/^[-–—_~.=]+$/.test(s))return NaN;
- const al=s.replace(/[^A-Za-z0-9]/g,'');if(!al)return NaN;
- const dg=(al.match(/[0-9OoIlSBZ]/g)||[]).length;if(dg<al.length*0.6||!/[0-9]/.test(al)&&al.length<2)return NaN;
- let t=s.replace(/[Oo]/g,'0').replace(/[Il|!]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/[^0-9.,]/g,'');
- const dec=/[.,](\d{1,2})$/.exec(t),cents=dec&&/\./.test(t.slice(-3))?dec[1]:'';
- t=t.replace(/[.,]/g,'');if(!t)return NaN;let v=parseInt(t,10);if(cents&&t.length>cents.length)v=parseInt(t.slice(0,t.length-cents.length),10)+parseInt(cents,10)/Math.pow(10,cents.length);
- return isFinite(v)?v:NaN}
-function scnDate(s){s=String(s||'').trim();if(!s)return '';
- const t=s.replace(/(\d)\s*[|\\Il!.,\-]\s*(?=\d)/g,'$1/');let m=/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})/.exec(t),d,mo,y;
- if(m){d=+m[1];mo=+m[2];y=+m[3]}
- else{const g=s.replace(/\D/g,'');if(g.length===6){d=+g.slice(0,2);mo=+g.slice(2,4);y=+g.slice(4)}else if(g.length===8){d=+g.slice(0,2);mo=+g.slice(2,4);y=+g.slice(4)}else return ''}
- if(y<100)y+=2000;if(d<1||d>31||mo<1||mo>12||y<2000||y>2100)return '';
- return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
-/* words [{t,c,x0,y0,x1,y1}] -> rows of cell text, using the header line to find the columns */
-function scnGrid(W0){
- const W=W0.filter(w=>String(w.t).trim()).map(w=>({t:String(w.t).trim(),c:w.c==null?60:w.c,x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1,cx:(w.x0+w.x1)/2,cy:(w.y0+w.y1)/2,h:w.y1-w.y0}));
- if(W.length<4)return null;
- const hs=W.map(w=>w.h).sort((a,b)=>a-b),mh=Math.max(14,hs[hs.length>>1]||20);
- const hits=W.map(w=>({w,k:scnHeadKey(w.t)})).filter(x=>x.k);let best=null;
- hits.forEach(s=>{const band=hits.filter(h=>Math.abs(h.w.cy-s.w.cy)<=mh*1.5),ks=new Set(band.map(h=>h.k));if(!best||ks.size>best.ks.size)best={band,ks}});
- if(!best||best.ks.size<3||!best.ks.has('amount'))return null;
- const A={};best.band.sort((a,b)=>a.w.x0-b.w.x0).forEach(h=>{if(!A[h.k])A[h.k]=h.w});
- const hcy=best.band.reduce((s,h)=>s+h.w.cy,0)/best.band.length;
- if(!A.item&&A.category&&A.amount&&A.amount.x0>A.category.x1){const x=(A.category.x1+A.amount.x0)/2;A.item={x0:x,x1:x,cx:x}}
- const cols=Object.keys(A).map(k=>({k,x0:A[k].x0,x1:A[k].x1})).sort((a,b)=>a.x0-b.x0);
- const tol=Math.max(mh*0.6,18);
- const colOf=w=>{let k='';cols.forEach(c=>{if(w.x0>=c.x0-tol)k=c.k});return k||cols[0].k};
- const body=W.filter(w=>w.cy>hcy+mh*0.8);
- /* each line is anchored by a number in the Amount column or a Category word (income / expense / debt) */
- const anchors=body.filter(w=>{const k=colOf(w);return(k==='amount'&&/\d/.test(w.t))||(k==='category'&&scnKind(w.t))}).sort((a,b)=>a.cy-b.cy);
- const am=anchors.filter(w=>colOf(w)==='amount'),gaps=[];for(let i=1;i<am.length;i++){const g=am[i].cy-am[i-1].cy;if(g>mh*0.6)gaps.push(g)}
- gaps.sort((a,b)=>a-b);const pitch=gaps.length?gaps[gaps.length>>1]:mh*1.9,rows=[];
- anchors.forEach(w=>{const r=rows[rows.length-1];if(r&&w.cy-r.cy<pitch*0.45){r.n++;r.cy=(r.cy*(r.n-1)+w.cy)/r.n}else rows.push({cy:w.cy,n:1,cells:{},conf:[]})});
- if(!rows.length)return null;
- body.forEach(w=>{const k=colOf(w);if(!k||k==='no')return;let b=null,bd=1e9;rows.forEach(r=>{const d=Math.abs(r.cy-w.cy);if(d<bd){bd=d;b=r}});
-  if(!b||bd>pitch*0.62)return;(b.cells[k]=b.cells[k]||[]).push(w);b.conf.push(w.c)});
- return rows.sort((a,b)=>a.cy-b.cy).map(r=>{const o={conf:r.conf.length?r.conf.reduce((s,x)=>s+x,0)/r.conf.length:0};
-  ['category','item','amount','partial','date','account'].forEach(k=>{o[k]=(r.cells[k]||[]).sort((a,b)=>a.x0-b.x0).map(w=>w.t).join(' ')});return o})}
-/* no header found: read each line on its own (Category, then item, numbers, date, account) */
-function scnLines(W0){
- const W=W0.filter(w=>String(w.t).trim()).map(w=>({t:String(w.t).trim(),c:w.c==null?60:w.c,x0:w.x0,cx:(w.x0+w.x1)/2,cy:(w.y0+w.y1)/2,h:w.y1-w.y0})).sort((a,b)=>a.cy-b.cy);
- if(!W.length)return null;const hs=W.map(w=>w.h).sort((a,b)=>a-b),mh=Math.max(14,hs[hs.length>>1]||20),L=[];
- W.forEach(w=>{const l=L[L.length-1];if(l&&w.cy-l.cy<mh*0.8){l.w.push(w);l.cy=(l.cy*(l.w.length-1)+w.cy)/l.w.length}else L.push({cy:w.cy,w:[w]})});
- const out=[];
- L.forEach(l=>{const ws=l.w.sort((a,b)=>a.x0-b.x0);if(!ws.length||!scnKind(ws[0].t)&&!(ws[1]&&scnKind(ws[0].t+' '+ws[1].t)))return;
-  let cat=ws[0].t,i=1;if(/^debt$/i.test(cat)&&ws[1]&&/lend|lent|owe|borrow/i.test(ws[1].t)){cat+=' '+ws[1].t;i=2}
-  const rest=ws.slice(i),ni=[];rest.forEach((w,j)=>{if(isFinite(scnNum(w.t))&&/\d/.test(w.t))ni.push(j)});
-  if(!ni.length)return;const dI=rest.findIndex(w=>scnDate(w.t)),nums=ni.filter(j=>j!==dI);if(!nums.length)return;
-  const item=rest.slice(0,nums[0]).map(w=>w.t).join(' '),after=rest.slice(nums[0]+1).filter((w,j)=>j+nums[0]+1!==dI&&!(nums[1]!=null&&j+nums[0]+1===nums[1]));
-  out.push({category:cat,item,amount:rest[nums[0]].t,partial:nums[1]!=null?rest[nums[1]].t:'',date:dI>=0?rest[dI].t:'',account:after.map(w=>w.t).join(' '),conf:ws.reduce((s,w)=>s+w.c,0)/ws.length})});
- return out.length?out:null}
-/*SCAN-PURE-END*/
-
-let SCN=null;
-const SCN_CDN='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-function openScan(){S.y=scrollY;SCN={step:1,rows:[],img:'',n:0};S.f={scan:1};go();scrollTo(0,0)}
-function scanPrint(){window.open('notebook-page.html','_blank')}
-function scanLib(){return window.Tesseract?Promise.resolve(window.Tesseract):new Promise((ok,no)=>{const s=document.createElement('script');s.src=SCN_CDN;s.onload=()=>window.Tesseract?ok(window.Tesseract):no(new Error('lib'));s.onerror=()=>no(new Error('net'));document.head.appendChild(s)})}
-async function scanCanvas(f){const u=URL.createObjectURL(f);
- try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('img'));i.src=u});
-  const s=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);
-  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);return cv}finally{URL.revokeObjectURL(u)}}
-/* turn the photo into clean black writing on white: even out shadows, then remove the long table lines */
-function scanClean(cv){const w=cv.width,h=cv.height,g=cv.getContext('2d'),im=g.getImageData(0,0,w,h),p=im.data,N=w*h,gr=new Uint8Array(N);
- for(let i=0;i<N;i++)gr[i]=(p[i*4]*0.3+p[i*4+1]*0.59+p[i*4+2]*0.11)|0;
- const W1=w+1,I=new Uint32Array(W1*(h+1));
- for(let y=0;y<h;y++){let rs=0;for(let x=0;x<w;x++){rs+=gr[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+rs}}
- const r=Math.max(12,Math.round(w/24)),ink=new Uint8Array(N);
- for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
-  for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),a=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0));
-   if(gr[y*w+x]<a*0.78&&gr[y*w+x]<200)ink[y*w+x]=1}}
- const cut=(len,step,tot,cross,max)=>{for(let c=0;c<cross;c++){let run=0,gap=0,st=0;
-  for(let t=0;t<=tot;t++){const on=t<tot&&ink[step===1?c*w+t:t*w+c];
-   if(on){if(!run)st=t;run=t-st+1;gap=0}else if(run&&++gap>3){if(run>max)for(let k=st;k<st+run;k++)ink[step===1?c*w+k:k*w+c]=0;run=0;gap=0}}}};
- cut(0,1,w,h,w*0.1);cut(0,0,h,w,h*0.07);
- for(let i=0;i<N;i++){const v=ink[i]?20:255;p[i*4]=p[i*4+1]=p[i*4+2]=v;p[i*4+3]=255}
- g.putImageData(im,0,0);return cv}
-function scanThumb(cv){const s=Math.min(1,900/cv.width),t=document.createElement('canvas');t.width=Math.round(cv.width*s);t.height=Math.round(cv.height*s);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);return t.toDataURL('image/jpeg',0.6)}
-function scanAccFor(txt){const t=String(txt||'').trim();if(!t)return '';
- const nz=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),k=nz(t);if(!k)return '';
- let a=D.acc.find(x=>nz(x.name)===k)||D.acc.find(x=>{const q=nz(x.name);return q.length>2&&(q.indexOf(k)>-1||k.indexOf(q)>-1)});if(a)return a.id;
- const kd=guessKind(t),L=D.acc.filter(x=>x.kind===kd);return L.length===1?L[0].id:''}
-function scanRow(c){const kd=scnKind(c.category),amt=scnNum(c.amount);if(!kd||!(amt>0))return null;
- const pd=scnNum(c.partial),dt=scnDate(c.date),kind=kd==='debt?'?'owe':kd,item=String(c.item||'').replace(/[|_~=]+/g,' ').replace(/\s+/g,' ').trim();
- return{on:1,kind,item,amt,paid:isFinite(pd)&&pd>=0?pd:'',date:dt||today(),accText:String(c.account||'').trim(),acc:scanAccFor(c.account),
-  low:kd==='debt?'||!dt||!item||(c.conf||0)<40||(isFinite(pd)&&pd>amt),raw:[c.category,c.item,c.amount,c.partial,c.date,c.account].map(x=>String(x||'').trim()).filter(Boolean).join(' · ')}}
-async function scanFile(el){const f=el.files&&el.files[0];el.value='';if(!f||!SCN)return;
- const msg=t=>{const e=$('#sc_msg');if(e)e.textContent=t};
- try{msg('Opening the photo…');const cv=await scanCanvas(f);SCN.img=scanThumb(cv);
-  msg('Cleaning the photo…');await new Promise(r=>setTimeout(r,30));scanClean(cv);
-  msg('Loading the reader. The first time this needs internet and takes a minute…');const T=await scanLib();
-  const wk=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')msg('Reading the page… '+Math.round((m.progress||0)*100)+'%');else if(m.status)msg('Getting ready… '+(m.progress!=null?Math.round(m.progress*100)+'%':''))}});
-  let res;try{await wk.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});res=await wk.recognize(cv)}finally{try{await wk.terminate()}catch(e){}}
-  const W=((res.data&&res.data.words)||[]).map(w=>({t:w.text,c:w.confidence,x0:w.bbox.x0,y0:w.bbox.y0,x1:w.bbox.x1,y1:w.bbox.y1}));SCN.n=W.length;
-  const cells=scnGrid(W)||scnLines(W)||[],have=new Set(),rows=cells.map(scanRow).filter(Boolean);
-  rows.forEach(r=>{r.dup=scanDup(r);if(r.dup)r.on=0});
-  SCN.rows=rows;SCN.step=2;go();scrollTo(0,0);
-  if(!rows.length)uiAlert('I could not find any lines I could read in this photo.\n\nTry again with the page flat, in good light, filling the screen, and with the column titles (Category, Item, Amount…) at the top. Printed capital letters read much better than joined-up writing.\n\nYou can also tap “+ Add a line” and type them in.')}
- catch(e){msg('');uiAlert(e&&e.message==='net'||e&&e.message==='lib'?'I could not load the reader. Check your internet connection and try again. (It is only needed the first time.)':'I could not read that photo. Please try another one.')}}
-const scanRef=r=>'nb:'+impHash([r.kind,r.date,String(r.item||'').trim().toLowerCase(),n(r.amt)].join('|'));
-function scanDup(r){const ref=scanRef(r);return impHave().has(ref)||D.debt.some(x=>x.ref===ref)}
-function scanSet(i,k,v,re){const r=SCN.rows[i];r[k]=v;if(k==='kind'||k==='item'||k==='amt'||k==='date')r.dup=scanDup(r);if(re)go()}
-function scanAdd(){SCN.rows.push({on:1,kind:'exp',item:'',amt:'',paid:'',date:today(),accText:'',acc:'',raw:'added by you'});go();scrollTo(0,document.body.scrollHeight)}
-async function scanAccSet(i,el){let v=el.value;
- if(v==='__new'){const r=SCN.rows[i],nm=((await uiPrompt('Name of the new account (for example M-Pesa, Equity Bank, Cash at home):',r.accText||''))||'').trim();
-  if(!nm){el.value=r.acc||'';return}
-  const ob=await uiPrompt('How much is in “'+nm+'” right now? (Type 0 if you are not sure. You can correct it later.)','0');if(ob==null){el.value=r.acc||'';return}
-  const a={id:uid(),name:nm,kind:guessKind(nm),amt:n(ob),date:today(),note:''};D.acc.push(a);save();v=a.id}
- SCN.rows[i].acc=v;go()}
-function scanView(){
- if(!SCN)SCN={step:1,rows:[],img:'',n:0};
- if(SCN.step===1)return `<h2>Scan a notebook page</h2><div class="c">
- <p class="mu" style="margin-top:0">Write one record per line using the columns <b>Category · Item · Amount · Partial · Date · Account</b>. Then take a flat, well-lit photo of the whole page. The photo is read on this phone. It is not uploaded.</p>
- <div class="r"><button class="b" onclick="$('#sc_cam').click()">📷 Take a photo</button><button class="s" style="margin:0" onclick="$('#sc_pic').click()">🖼 Choose a photo</button></div>
- <input id="sc_cam" type="file" accept="image/*" capture="environment" hidden onchange="scanFile(this)"><input id="sc_pic" type="file" accept="image/*" hidden onchange="scanFile(this)">
- <p class="mu" id="sc_msg" style="margin:10px 0 0"></p>
- <div class="r" style="margin-top:10px"><button class="s" style="margin:0" onclick="scanPrint()">🖨 Print a blank page</button><button class="s" style="margin:0" onclick="SCN.rows=[];SCN.step=2;go()">⌨ Type lines in a table</button><button class="s" style="margin:0" onclick="closeF()">Cancel</button></div></div>
- <details class="fold"${fk('scanHelp')}><summary><span>How to fill the page so it reads well</span></summary><div class="c"><ul style="margin:0;padding-left:20px">
- <li><b>Category</b>: write <b>income</b>, <b>expense</b>, <b>debt (lend)</b> if someone owes you, or <b>debt (owe)</b> if you owe someone.</li>
- <li><b>Amount</b>: the full amount, numbers only (1000 or 1,000).</li>
- <li><b>Partial</b>: the part already paid or received. Leave it empty or draw a dash if all of it was paid. For a debt, empty means nothing paid back yet.</li>
- <li><b>Date</b>: day / month / year, for example 11/12/26. <b>Account</b>: M-Pesa, Cash, Equity…</li>
- <li>Print in <b>capital letters</b>, keep each word inside its column, and write the column titles at the top. The photo must be flat, bright and not blurry.</li>
- <li>You always get a chance to correct every line before anything is saved.</li></ul></div></details>`;
- const R=SCN.rows,on=R.filter(r=>r.on).length,KL={inc:'Money in',exp:'Money out',owed:'I lent',owe:'I owe'};
- const kb=(i,r,k)=>`<button type="button" class="${r.kind===k?'b':'s'}" style="padding:8px 2px;margin:0;font-size:13px" onclick="scanSet(${i},'kind','${k}',1)">${KL[k]}</button>`;
- const sel=(i,r)=>`<select onchange="scanAccSet(${i},this)"><option value="">— Not linked —</option>${D.acc.map(a=>`<option value="${a.id}" ${a.id===r.acc?'selected':''}>${esc(a.name)}</option>`).join('')}<option value="__new">+ Add a new account…</option></select>`;
- const row=(r,i)=>{const T=r.kind==='owed'||r.kind==='owe',X=r.kind==='inc';
-  return `<div class="c" style="${r.on?'':'opacity:.6'}${r.low&&r.on?';border-left:4px solid var(--am)':''}"><div class="row"><label class="ck" style="display:flex;gap:10px;align-items:center;margin:0;font-size:15px;color:var(--tx)"><input type="checkbox" ${r.on?'checked':''} onchange="scanSet(${i},'on',this.checked,1)"><b>${esc(r.item||'(no name yet)')}</b></label><b>${r.amt?fmt(r.amt):''}</b></div>
-  <div class="mu" style="margin:2px 0 0 32px">${r.dup?'<b class="amb">Already in your records</b> · ':''}${r.low?'<b class="amb">Please check this line</b> · ':''}I read: ${esc(r.raw||'')}</div>
-  <div class="r" style="gap:6px;margin:10px 0 2px">${kb(i,r,'inc')}${kb(i,r,'exp')}${kb(i,r,'owed')}${kb(i,r,'owe')}</div>
-  <label>${X?'Who paid you / source':T?(r.kind==='owed'?'Who owes you':'Who you owe'):'What for'}</label><input value="${esc(r.item)}" autocomplete="off" oninput="scanSet(${i},'item',this.value)" onchange="go()">
-  <div class="r"><div><label>Amount</label><input type="number" inputmode="decimal" step="any" value="${esc(r.amt)}" oninput="scanSet(${i},'amt',this.value)" onchange="go()"></div><div><label>${X?'Received so far':T?'Paid back so far':'Paid so far'}</label><input type="number" inputmode="decimal" step="any" placeholder="${T?'0':'all'}" value="${esc(r.paid)}" oninput="scanSet(${i},'paid',this.value)"></div></div>
-  <div class="r"><div><label>Date</label><input type="date" value="${esc(r.date)}" onchange="scanSet(${i},'date',this.value,1)"></div><div><label>Account${r.accText&&!r.acc?' (I read “'+esc(r.accText)+'”)':''}</label>${sel(i,r)}</div></div></div>`};
- return `<h2>Check what I read</h2><div class="c"><b>${R.length} line${R.length===1?'':'s'} found</b>
- <p class="mu" style="margin:4px 0 0">Fix anything that is wrong, then save. Untick a line you do not want. Handwriting is hard to read, so always look at the amounts and dates.</p>
- ${SCN.img?`<details class="fold"${fk('scanImg')}><summary><span>Show my photo</span></summary><img src="${SCN.img}" alt="Your page" style="width:100%;border-radius:10px;margin-top:8px"></details>`:''}
- <div class="act"><button class="s" onclick="SCN.rows.forEach(r=>{if(!r.dup)r.on=1});go()">Tick all</button><button class="s" onclick="SCN.rows.forEach(r=>r.on=0);go()">Untick all</button></div></div>
- ${srcLists('exp')}${R.map(row).join('')}
- <div class="r" style="margin-top:12px"><button class="s" onclick="scanAdd()">+ Add a line</button></div>
- <div class="r" style="margin-top:12px"><button class="b" onclick="scanSave()">Save ${on} record${on===1?'':'s'}</button><button class="s" style="margin:0" onclick="SCN.step=1;go()">Back</button></div>`}
-async function scanSave(){
- const R=SCN.rows.filter(r=>r.on);if(!R.length){uiAlert('Tick at least one line to save.');return}
- const bad=R.filter(r=>!(n(r.amt)>0)||!String(r.item||'').trim());
- if(bad.length){uiAlert(bad.length+' line'+(bad.length===1?' needs':'s need')+' a name and an amount before saving.');return}
- const od=R.filter(r=>r.paid!==''&&n(r.paid)>n(r.amt)).length;if(od&&!await uiConfirm(od+' line'+(od===1?' has':'s have')+' a part-paid amount bigger than the full amount. It will be reduced to the full amount.\n\nContinue?'))return;
- const na=R.filter(r=>!r.acc).length;
- if(na&&!await uiConfirm(na+' line'+(na===1?' is':'s are')+' not linked to an account. '+(na===1?'It':'They')+' will show in your lists but will not change any account balance.\n\nSave anyway?'))return;
- let i=0,e=0,d=0;
- R.forEach(r=>{const amt=n(r.amt),item=String(r.item).trim(),pd=r.paid===''||r.paid==null?null:Math.min(n(r.paid),amt),note='From notebook page',ref=scanRef(r);
-  if(r.kind==='inc'){D.inc.push({id:uid(),date:r.date,src:item,amt,paid:pd==null?amt:pd,due:'',note,acc:r.acc,ref});i++}
-  else if(r.kind==='exp'){const p=D.exp.slice().reverse().find(x=>(x.item||'').trim().toLowerCase()===item.toLowerCase()&&x.cat);
-   D.exp.push({id:uid(),date:r.date,item,cat:p?p.cat:'',amt,paid:pd==null?amt:pd,due:'',note,acc:r.acc,bm:'',plan:'',ref});e++}
-  else{D.debt.push({id:uid(),kind:r.kind,person:item,phone:'',amt,prin:amt,paid:pd==null?0:pd,date:r.date,itype:'',ifix:'',irate:'',iper:'',due:'',tn:'',tu:'m',mkb:'n',note,acc:r.acc,loan:'',ref});d++}});
- save();SCN=null;S.f=null;go();scrollTo(0,0);
- toast(('Saved '+(i?i+' in · ':'')+(e?e+' out · ':'')+(d?d+' debts':'')).replace(/ · $/,''))}
 </script>
 <script>
 // ===== Phones only: on a computer or tablet, show a "use your phone" page and do not start the app =====
