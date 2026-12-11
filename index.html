@@ -52,9 +52,7 @@ nav button.on{background:linear-gradient(160deg,var(--ac),var(--ac2));color:#fff
 .g b{display:block;margin-top:2px;font:700 17px/1.25 var(--fh);color:var(--tx);overflow-wrap:anywhere}
 input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg2);color:var(--tx);font:inherit;font-size:16px;margin:4px 0;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 22%,transparent)}
-.bxa,.bxb{border-width:2px!important}
-.bxa,.bxa:focus{border-color:var(--ac)!important}.bxa:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 30%,transparent)!important}
-.bxb,.bxb:focus{border-color:#3b82f6!important}.bxb:focus{box-shadow:0 0 0 4px color-mix(in srgb,#3b82f6 30%,transparent)!important}
+.c.bcard{border:3px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--ac) 0%,var(--ac) 45%,#3b82f6 55%,#3b82f6 100%) border-box}
 label{display:block;font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--mu);margin-top:8px}
 .r{display:flex;gap:10px}.r>*{flex:1}
 button.b{background:linear-gradient(160deg,var(--ac),var(--ac2));color:#fff;border:0;box-shadow:0 8px 16px -8px var(--ac),inset 0 1px 0 rgba(255,255,255,.25);border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;letter-spacing:.2px;cursor:pointer;transition:transform .1s,filter .15s}
@@ -1164,8 +1162,8 @@ function bulkView(){
  const f=S.f,t=f.t,pre=f.pre||{},def=bDef(t,f.fixk);
  return `<h2>Add several: ${f.fixk?(f.fixk==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><p class="mu">Each row has everything you get when adding one. New rows copy the date, account and other details from the row above.</p>`+srcLists(t)+
  f.rows.map((r,i)=>{const val=k=>r[k]!==undefined?r[k]:(pre[k]!==undefined?pre[k]:def[k]);
-  let z=0;const body=wrapF(t,fieldList(t,val,null,pre,'b'+i+'_'),'','more-'+t+'-'+i).replace(/<(input|select) id="b\d+_/g,m=>m.replace(' id=',' class="'+((z++)%2?'bxb':'bxa')+'" id='));
-  return `<div class="c"><b>#${i+1}</b>`+body+
+  const body=wrapF(t,fieldList(t,val,null,pre,'b'+i+'_'),'','more-'+t+'-'+i);
+  return `<div class="c bcard"><b>#${i+1}</b>`+body+
   `<div style="text-align:right;margin-top:6px"><button class="s" style="color:var(--rd)" onclick="delRow(${i})">Remove row</button></div></div>`}).join('')+
  `<button class="s" onclick="addRow()">+ Row</button><div class="r" style="margin-top:10px"><button class="b" onclick="saveB()">Save all</button><button class="s" onclick="closeF()">Cancel</button></div><p class="mu">Empty rows are skipped.</p>`;
 }
