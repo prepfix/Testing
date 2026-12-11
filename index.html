@@ -412,6 +412,20 @@ function mtDisp(){
  document.body.appendChild(b);
 }
 </script>
+<style>/* Month calendar */
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.calg>i{display:block}
+.cwh{text-align:center;font-size:11px;color:var(--mu);font-weight:700;padding:2px 0}
+.cd{border:1.5px solid var(--ln);background:var(--sf);color:var(--tx);border-radius:10px;min-height:46px;padding:4px 0 3px;font:inherit;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer}
+.cd em{display:flex;gap:3px;height:8px;font-style:normal}
+.cd.td{border-color:var(--gd,#f5b82e);border-width:2px}
+.cd.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+u.gi,u.ex{display:inline-block;width:8px;height:8px;border-radius:50%;text-decoration:none}
+u.gi{background:var(--gn,#4fd69b)}u.ex{background:var(--rd,#ff8f80)}
+.cd.on u.gi,.cd.on u.ex{box-shadow:0 0 0 1.5px #fff}
+.calleg{font-size:12px;margin:6px 0 0}.calleg u{vertical-align:middle}
+.calday{margin-top:10px;padding:10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg2)}
+</style>
 </head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
 
@@ -1229,6 +1243,23 @@ function recCard(t,r){const lbl=t==='inc'?['Received','Pending']:['Paid','On cre
  return `<div class="c"><div class="row"><b>${esc(t==='inc'?r.src:r.item)}</b><b>${fmt(r.amt)}</b></div><div class="mu">${esc(r.date||'Undated')} ${r.cat?tag(r.cat):''} ${r.acc?tag((t==='inc'?'Into: ':'From: ')+accN(r.acc)):''} ${loanOf(r)?tag('Borrowed from '+(loanOf(r).person||'someone')):''}${r.bill?tag('Bill'):''}${r.plan?tag('Plan'):''}</div>
 <div>${lbl[0]}: <span class="${t==='inc'?'grn':''}">${fmt(r.paid)}</span>${left>0?` · ${lbl[1]}: <b class="${t==='inc'?'grn':'red'}">${fmt(left)}</b>${r.due?' · by '+esc(r.due):''}`:' · <span class="grn">Cleared ✓</span>'}</div>
 ${r.note?`<div class="mu">${esc(r.note)}</div>`:''}<div class="act">${left>0?`<button class="s" onclick="addPay('${t}','${r.id}')">+ ${t==='inc'?'Received':'Pay'}</button>`:''}<button class="s" onclick="openF('${t}','${r.id}')">Edit</button><button class="s dl" onclick="del('${t}','${r.id}')">Delete</button></div></div>`}
+function calPick(d){const y=window.scrollY;S.cd=S.cd===d?'':d;go();window.scrollTo(0,y)}
+function calMonth(m,t,MR,cards){
+ if(!/^\d{4}-\d{2}$/.test(m))return cards(MR);
+ const [Y,M]=m.split('-').map(Number),days=new Date(Y,M,0).getDate(),lead=(new Date(Y,M-1,1).getDay()+6)%7,td=today();
+ const sel=S.cd&&S.cd.slice(0,7)===m?S.cd:'';
+ const onD=(T,d)=>D[T].filter(r=>(r.date||'')===d);
+ const has=T=>{const o={};D[T].forEach(r=>{if((r.date||'').slice(0,7)===m)o[r.date]=1});return o},hi=has('inc'),he=has('exp');
+ let g=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<b class="cwh">${x}</b>`).join('')+'<i></i>'.repeat(lead);
+ for(let i=1;i<=days;i++){const d=m+'-'+String(i).padStart(2,'0');
+  g+=`<button type="button" class="cd${d===sel?' on':''}${d===td?' td':''}" onclick="calPick('${d}')" aria-label="${esc(dShow(d))}"><span>${i}</span><em>${hi[d]?'<u class="gi"></u>':''}${he[d]?'<u class="ex"></u>':''}</em></button>`}
+ let panel='';
+ if(sel){
+  const sec=(T)=>{const L=onD(T,sel);if(!L.length)return '';return `<div class="mu" style="margin:8px 0 2px"><b>${T==='inc'?'Money received':'Money spent'}</b> · ${fmt(sum(L,r=>n(r.amt)))}</div><div class="dg">${L.map(r=>recCard(T,r)).join('')}</div>`};
+  const o=t==='inc'?'exp':'inc',body=sec(t)+sec(o);
+  panel=`<div class="calday"><div class="row"><b>${esc(dShow(sel))}</b><button type="button" class="s" onclick="openF('${t}',null,{date:'${sel}'})">+ Add on this day</button></div>${body||'<p class="mu">Nothing recorded on this day.</p>'}</div>`}
+ else panel='<p class="mu" style="margin:8px 0 0">Tap a day to see what happened on it.</p>';
+ return `<div class="calwrap"><div class="calg">${g}</div><div class="mu calleg"><u class="gi"></u> money in &nbsp; <u class="ex"></u> money out</div>${panel}<details class="fold sub"${fk('calall',t,m)}><summary><span>All records this month · ${MR.length}</span></summary>${cards(MR)}</details></div>`}
 function list(t,nb){
  const A=D[t].filter(r=>inW(r)&&inM(r)&&(t!=='exp'||!S.cat||catOf(r)===S.cat)&&(t!=='inc'||!S.src||r.src===S.src)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const T=rs=>fmt(sum(rs,r=>n(r.amt))),tot=sum(A,r=>n(r.amt)),pd=sum(A,r=>n(r.paid));
@@ -1239,7 +1270,7 @@ function list(t,nb){
  let body;
  if(!A.length)body='<p class="mu">Nothing recorded for this selection.</p>';
  else if(by==='key')body=group(A,r=>t==='inc'?(r.src||'Unspecified'):catOf(r)).sort((a,b)=>sum(b[1],r=>n(r.amt))-sum(a[1],r=>n(r.amt))).map(([k,L])=>fd(['g',k],`${esc(k)} · ${L.length}`,L,cards(L),false,'fold sub')).join('');
- else body=group(A,r=>r.date?r.date.slice(0,4):'Undated').sort((a,b)=>b[0].localeCompare(a[0])).map(([y,YR],yi)=>fd(['y',y],`${esc(y)} · ${YR.length} records`,YR,group(YR,r=>(r.date||'Undated').slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,MR],mi)=>fd(['m',m],`${esc(ml(m))} · ${MR.length}`,MR,cards(MR),yi===0&&mi===0,'fold sub')).join(''),yi===0,'fold')).join('');
+ else body=group(A,r=>r.date?r.date.slice(0,4):'Undated').sort((a,b)=>b[0].localeCompare(a[0])).map(([y,YR],yi)=>fd(['y',y],`${esc(y)} · ${YR.length} records`,YR,group(YR,r=>(r.date||'Undated').slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,MR],mi)=>fd(['m',m],`${esc(ml(m))} · ${MR.length}`,MR,calMonth(m,t,MR,cards),yi===0&&mi===0,'fold sub')).join(''),yi===0,'fold')).join('');
  return (nb?'':bar(1))+`<div class="tot pin"><span>${t==='inc'?'Total income':'Total spent'}</span><b>${fmt(tot)}</b></div><p class="mu" style="margin:0 0 6px">${lbl[0]} ${fmt(pd)} · ${lbl[1]} ${fmt(tot-pd)}</p>`+
  `${t==='exp'&&S.cat?`<p class="mu">Category: ${esc(S.cat)} <button class="s" onclick="S.cat='';go()">Clear</button></p>`:''}${t==='inc'&&S.src?`<p class="mu">Source: ${esc(S.src)} <button class="s" onclick="S.src='';go()">Clear</button></p>`:''}<div class="r"><button class="b" onclick="openF('${t}')">+ Add one</button><button class="s" onclick="openB('${t}')">+ Add several</button></div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>`+body}
 const doneOn=(k,b)=>k==='xin'?sum(D.inc.filter(e=>(e.date||'').slice(0,7)===curM()&&(e.src||'').trim().toLowerCase()===(b.item||'').trim().toLowerCase()),e=>n(e.paid)):spentOn(b);
