@@ -123,7 +123,7 @@ details.fold.sub{margin:6px 0}details.fold.sub>summary{min-height:0;padding:9px 
 details.fold.sub>summary:before{border-color:var(--ac)}
 .cost{align-items:center;padding:6px 0;border-bottom:1px dashed var(--ln)}.cost .s{margin:0 0 0 4px}.cx{flex:0 0 44px!important;align-self:flex-end}.cx .s{margin:0;width:100%;color:var(--rd);border-color:var(--ln);border-color:color-mix(in srgb,var(--rd) 50%,transparent);background:transparent}
 .tab-hint{font-size:13px}.help li{margin:6px 0}
-details.fold>summary>b{margin-left:auto;white-space:nowrap;font:700 14px var(--fh)}details.fold>summary>span{min-width:0}.tot{margin:10px 0 4px}.tot.stk{position:sticky;top:var(--hh,81px);z-index:50;box-shadow:0 8px 18px -8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7)}
+details.fold>summary>b{margin-left:auto;white-space:nowrap;font:700 14px var(--fh)}details.fold>summary>span{min-width:0}.tot{margin:10px 0 4px}.tot.pin{position:sticky;top:var(--hh,81px);z-index:50;box-shadow:0 8px 18px -8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7)}
 @media(min-width:1000px){
 body{padding-bottom:60px;font-size:16px}
 header{padding-left:26px}
@@ -351,6 +351,19 @@ nav button:active{transform:scale(.96)}
 .grv details summary{cursor:pointer;color:var(--ac);font-weight:700;padding-top:8px}
 details.fold.hf>summary>b.sst{font-size:13px;color:#ffd96b}
 @media(max-width:420px){details.fold.hf>summary:has(b.sst){flex-wrap:nowrap}details.fold.hf>summary>b.sst{flex-basis:auto!important;padding-left:0!important;text-align:right!important;font-size:12.5px!important;max-width:45%}}
+/* ---- clear, visible borders on every card, box, button and field ---- */
+:root{--bd:rgba(255,255,255,.28)}
+@media (prefers-color-scheme:light){:root{--bd:#8fb09e}}
+.c,.g div,.month-records,.xlw{border:1.5px solid var(--bd)}
+.c.bcard{border:3px solid transparent}
+input,select,textarea{border:1.5px solid var(--bd)}
+button.s{border:1.5px solid var(--bd)}
+.chip,.t{border:1.5px solid var(--bd)}
+.tot{border:1.5px solid #d99a0b}
+details.fold>summary,details.year-fold>summary{border:1.5px solid rgba(255,255,255,.35);border-left:5px solid var(--gd)}
+details.fold.sub>summary{border:1.5px solid var(--bd);border-left:5px solid var(--gd)}
+details.month-fold[open] .days{border:1.5px solid var(--bd);border-top:0}
+.dtabs button{font-weight:800;font-size:15px;color:var(--tx);border:1.5px solid var(--bd)}.dtabs button b{font-weight:800;font-size:17px}
 </style></head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
 
@@ -527,7 +540,7 @@ function accView(){
   <details class="fold sub"${fk('ah',a.id)}><summary>History · ${H2.length}</summary>${H2.slice(0,60).map(h=>`<div class="row" style="padding:6px 2px;cursor:pointer" onclick="openF('${h[3]}','${h[4]}')"><span><span class="mu">${esc(h[0]||'')}</span> ${esc(h[1])}</span><b class="${h[2]<0?'red':'grn'}">${h[2]<0?'−':'+'}${fmt(Math.abs(h[2]))}</b></div>`).join('')||'<p class="mu">Nothing yet.</p>'}</details>
   ${x.b<0?`<div class="red" style="font-weight:600">Below zero: some money in may not be recorded. Tap <b>Correct balance</b> and type what is really in it.</div>`:''}<div class="act"><button class="s" onclick="openF('tr',null,{from:'${a.id}'})">Move money</button><button class="s" onclick="fixBal('${a.id}')">Correct balance</button><button class="s" onclick="openF('acc','${a.id}')">Edit</button><button class="s dl" onclick="del('acc','${a.id}')">Delete</button></div></div>`};
  const unl=H.ui.length+H.ue.length;
- return `<div class="tot stk"><span>Money I have now<br><span class="mu">in all my accounts</span></span><b class="${H.tot<0?'amb':''}">${fmt(H.tot)}</b></div>
+ return `<div class="tot pin"><span>Money I have now<br><span class="mu">in all my accounts</span></span><b class="${H.tot<0?'amb':''}">${fmt(H.tot)}</b></div>
  <div class="g"><div class="tile" onclick="document.getElementById('astb').scrollIntoView()">Assets (value)<b>${fmt(at)}</b></div><div class="tile" onclick="dashGo('debt')">Owed to me<b class="grn">${fmt(owed)}</b></div><div class="tile" onclick="dashGo('debt')">I owe<b class="red">${fmt(owe)}</b></div><div class="tile">What I am worth<b class="${nw<0?'red':'grn'}">${fmt(nw)}</b></div></div>
  <p class="mu" style="margin-top:0">What I am worth = money in accounts + assets + money owed to me − money I owe.</p>
  <h2>My accounts</h2><p class="mu">M-Pesa, bank, SACCO, cash: what is left in each.</p>
@@ -553,7 +566,7 @@ function billView(){const M=curM(),B=billsM(M),t0=today();
   <div class="act">${s.left>0?`<button class="b" onclick="payBill('${b.id}',1)">Paid all ${fmt(s.left)}</button><button class="s" onclick="payBill('${b.id}')">Paid part / other account</button>`:''}<button class="s" onclick="openF('bill','${b.id}')">Edit</button><button class="s dl" onclick="del('bill','${b.id}')">Delete</button></div></div>`};
  const by={};L.forEach(x=>{if(x.s.left>0){const k=x.b.acc||'';by[k]=(by[k]||0)+x.s.left}});
  const warn=Object.entries(by).filter(([k])=>k).map(([k,v])=>{const bl=accBal(k);return bl<v?`<div class="c" style="border-color:var(--rd)"><b class="red">⚠ ${esc(accN(k))} has ${fmt(bl)}, but its unpaid bills are ${fmt(v)}.</b><p class="mu">Short by ${fmt(v-bl)}. Move money into it, or pay some bills from another account.</p></div>`:''}).join('');
- return bar(1)+`<div class="tot stk"><span>Bills still to pay<br><span class="mu">${esc(ml(M))}, arrears included</span></span><b>${fmt(B.left)}</b></div>
+ return bar(1)+`<div class="tot pin"><span>Bills still to pay<br><span class="mu">${esc(ml(M))}, arrears included</span></span><b>${fmt(B.left)}</b></div>
  <div class="g"><div>This month<b>${fmt(B.due)}</b></div><div>Arrears from past months<b class="${B.ar>0?'red':''}">${fmt(B.ar)}</b></div><div>Paid so far<b class="grn">${fmt(B.paid)}</b></div><div>Still to pay<b class="red">${fmt(B.left)}</b></div></div>
  <p class="mu">Paid every month. Unpaid amounts carry forward as <b>arrears</b>.</p>${warn}
  <div class="r"><button class="b" onclick="openF('bill')">+ Add bill</button><button class="s" onclick="openB('bill')">+ Add several</button></div>`+
@@ -1179,7 +1192,7 @@ function list(t,nb){
  if(!A.length)body='<p class="mu">Nothing recorded for this selection.</p>';
  else if(by==='key')body=group(A,r=>t==='inc'?(r.src||'Unspecified'):catOf(r)).sort((a,b)=>sum(b[1],r=>n(r.amt))-sum(a[1],r=>n(r.amt))).map(([k,L])=>fd(['g',k],`${esc(k)} · ${L.length}`,L,cards(L),false,'fold sub')).join('');
  else body=group(A,r=>r.date?r.date.slice(0,4):'Undated').sort((a,b)=>b[0].localeCompare(a[0])).map(([y,YR],yi)=>fd(['y',y],`${esc(y)} · ${YR.length} records`,YR,group(YR,r=>(r.date||'Undated').slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,MR],mi)=>fd(['m',m],`${esc(ml(m))} · ${MR.length}`,MR,cards(MR),yi===0&&mi===0,'fold sub')).join(''),yi===0,'fold')).join('');
- return (nb?'':bar(1))+`<div class="tot stk"><span>${t==='inc'?'Total income':'Total spent'}</span><b>${fmt(tot)}</b></div><p class="mu" style="margin:0 0 6px">${lbl[0]} ${fmt(pd)} · ${lbl[1]} ${fmt(tot-pd)}</p>`+
+ return (nb?'':bar(1))+`<div class="tot pin"><span>${t==='inc'?'Total income':'Total spent'}</span><b>${fmt(tot)}</b></div><p class="mu" style="margin:0 0 6px">${lbl[0]} ${fmt(pd)} · ${lbl[1]} ${fmt(tot-pd)}</p>`+
  `${t==='exp'&&S.cat?`<p class="mu">Category: ${esc(S.cat)} <button class="s" onclick="S.cat='';go()">Clear</button></p>`:''}${t==='inc'&&S.src?`<p class="mu">Source: ${esc(S.src)} <button class="s" onclick="S.src='';go()">Clear</button></p>`:''}<div class="r"><button class="b" onclick="openF('${t}')">+ Add one</button><button class="s" onclick="openB('${t}')">+ Add several</button></div><div class="r"><button class="s" style="margin-top:8px" onclick="openImp()">📩 Import bank / M-Pesa messages</button></div>`+body}
 const doneOn=(k,b)=>k==='xin'?sum(D.inc.filter(e=>(e.date||'').slice(0,7)===curM()&&(e.src||'').trim().toLowerCase()===(b.item||'').trim().toLowerCase()),e=>n(e.paid)):spentOn(b);
 function gap(){const B=D.bud.filter(budIn),XI=D.xin.filter(budIn),m=curM(),I=D.inc.filter(r=>(r.date||'').slice(0,7)===m);
