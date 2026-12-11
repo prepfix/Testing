@@ -549,7 +549,7 @@ function planView(){const M=curM(),P=planM(),cur=P.P.filter(b=>!pCarried(b)),car
   <div class="bar"><i class="${sp>n(b.amt)?'over':''}" style="width:${p}%"></i></div>
   <div class="act">${lf>0?`<button class="b" onclick="spendPlan('${b.id}')">+ Spent on it</button>`:''}${lf>0&&live?`<button class="s" onclick="dropPlan('${b.id}',1)">Drop it</button>`:''}${b.drop?`<button class="s" onclick="dropPlan('${b.id}',0)">Bring back</button>`:''}<button class="s" onclick="openF('bud','${b.id}')">Edit</button><button class="s dl" onclick="del('bud','${b.id}')">Delete</button></div></div>`};
  const grpM=L=>Object.entries(L.reduce((o,b)=>{const m=mOf(b)||'Undated';(o[m]=o[m]||[]).push(b);return o},{}));
- return bar(1)+goalsBlock()+`<h2>Plan</h2><div class="tot"><span>Plan still needs<br><span class="mu">${esc(ml(M))}${P.car?', carried items included':''}</span></span><b>${fmt(P.need)}</b></div>${gapBox()}
+ return bar(1)+goalsBlock()+limCard()+`<h2>Plan</h2><div class="tot"><span>Plan still needs<br><span class="mu">${esc(ml(M))}${P.car?', carried items included':''}</span></span><b>${fmt(P.need)}</b></div>${gapBox()}
  <p class="mu">Things to do or buy later. Unfinished items carry forward.</p>
  <div class="r"><button class="b" onclick="openF('bud')">+ Add plan</button><button class="s" onclick="openB('bud')">+ Add several</button></div>`+
  (car.length?`<details class="fold" open${fk('pl-car')}><summary><span>Carried forward from past months · ${car.length}</span><b class="red">${fmt(sum(car,pLeft))}</b></summary><div class="dg">${car.map(b=>card(b,1)).join('')}</div></details>`:'')+
@@ -566,6 +566,97 @@ function haveCard(){const H=haveNow();
 function billHome(){if(!D.bill.length&&!D.bud.length)return '';const M=curM(),B=billsM(M),P=planM();
  return `<div class="g">${D.bill.length?`<div class="tile" onclick="dashGo('bill')">Bills to pay · ${esc(ml(M))}<b class="${B.left>0?'red':'grn'}">${B.left>0?fmt(B.left):'All paid ✓'}</b>${B.ar>0?`<small class="red">Arrears ${fmt(B.ar)}</small>`:''}</div>`:''}${D.bud.length?`<div class="tile" onclick="dashGo('bud')">Plan still needs<b>${fmt(P.need)}</b>${P.car?`<small class="red">Carried ${fmt(P.car)}</small>`:''}</div>`:''}</div>`}
 function newCard(){return ''}
+/* ================= Safe to spend today ================= */
+function safeSpend(){
+ const M=curMo(),t0=today(),dim=dimM(M),dl=Math.max(1,dim-(+t0.slice(8,10))+1),eom=lastDay(M),H=haveNow();
+ const kept=sum(H.L.filter(x=>x.a.kind==='sacco'||x.a.kind==='save'),x=>x.b),have=H.tot-kept;
+ const bills=billsM(M).left;
+ const plan=sum(D.bud.filter(b=>!b.drop&&mOf(b)<=M&&pLeft(b)>0),pLeft);
+ const owe=sum(D.debt.filter(d=>d.kind==='owe'&&!d.lbill&&d.due&&d.due<=eom),d=>Math.max(0,n(d.amt)-n(d.paid)));
+ const cred=sum(D.exp.filter(e=>e.due&&e.due<=eom),e=>Math.max(0,n(e.amt)-n(e.paid)));
+ const need=bills+plan+owe+cred,free=have-need,today$=sum(D.exp.filter(e=>e.date===t0),e=>n(e.amt));
+ return{M,dl,have,kept,bills,plan,owe,cred,need,free,perDay:free>0?free/dl:0,today$}}
+function safeCard(){
+ if(!D.acc.length&&!D.inc.length&&!D.exp.length)return '';
+ if(!D.acc.length)return `<div class="c"><b>Safe to spend today</b><p class="mu" style="margin:4px 0 8px">Add your accounts (M-Pesa, bank, cash) and the app will work out how much you can spend each day.</p><button class="s" onclick="dashGo('acc')">Add my accounts ›</button></div>`;
+ const s=safeSpend(),bad=s.free<0,row=(l,v,c)=>`<div class="row" style="padding:4px 0"><span>${l}</span><b class="${c||''}">${v}</b></div>`;
+ return `<div class="c" style="border-color:${bad?'var(--am)':'var(--gd)'}"><div class="mu">Safe to spend today</div><b class="${bad?'amb':'grn'}" style="font-size:30px;display:block;margin:2px 0">${fmt(bad?0:Math.floor(s.perDay))}</b>
+ <div class="mu">${bad?`Your bills and plan need more than you have. Short by <b>${fmt(Math.ceil(-s.free))}</b>.`:`a day, for the ${s.dl} day${s.dl===1?'':'s'} left in ${esc(ml(s.M))}`}</div>
+ <details class="fold sub"${fk('safe')}><summary>How this is worked out</summary><div style="padding:0 4px 8px">${row('Money you can spend now',fmt(s.have))}${row('Bills and loan instalments still to pay','− '+fmt(s.bills))}${s.plan?row('Plan items still to pay for','− '+fmt(s.plan)):''}${s.owe?row('Debts due this month','− '+fmt(s.owe)):''}${s.cred?row('Credit to pay this month','− '+fmt(s.cred)):''}${row(bad?'Short by':'Left for the rest of the month',fmt(Math.abs(s.free)),bad?'amb':'grn')}
+ <p class="mu" style="margin:6px 0 0">${s.today$>0?`Spent so far today: ${fmt(s.today$)} (already taken off the money above). `:''}${s.kept>0?`Your SACCO and savings accounts (${fmt(s.kept)}) are not counted. `:''}Money people owe you and income you expect are not counted until they arrive.</p></div></details></div>`}
+
+/* ================= Spending limits + 80% / 100% warnings ================= */
+const limList=()=>Array.isArray(D.lim)?D.lim:(D.lim=[]);
+const limKey=s=>String(s||'').trim().toLowerCase();
+const catSpent=(c,M)=>{const k=limKey(c);return sum(D.exp.filter(e=>mOf(e)===M&&limKey(catOf(e))===k),e=>n(e.amt))};
+const limLv=(sp,a)=>a>0?(sp/a>=1-1e-9?2:sp/a>=.8?1:0):0;
+const planLv=(sp,a)=>a>0?(sp>a+.005?2:(sp>=a*.8&&sp<a-.005)?1:0):0;
+function limWarns(M){M=M||curMo();const W=[];
+ limList().forEach(l=>{const a=n(l.a),sp=catSpent(l.c,M),v=limLv(sp,a);if(!v)return;
+  W.push({lv:v,t:v===1?`${esc(l.c)}: ${Math.round(sp/a*100)}% of your ${fmt(a)} limit is used (${fmt(a-sp)} left).`:sp>a+.005?`${esc(l.c)}: limit passed. You spent ${fmt(sp)} against a limit of ${fmt(a)}, over by ${fmt(sp-a)}.`:`${esc(l.c)}: all of your ${fmt(a)} limit is used.`})});
+ if(M===curMo())D.bud.filter(b=>!b.drop&&mOf(b)<=M&&(mOf(b)===M||pLeft(b)>0)).forEach(b=>{const a=n(b.amt),sp=pSpent(b),v=planLv(sp,a);if(!v)return;
+  W.push({lv:v,t:v===1?`Plan "${esc(b.item)}": ${Math.round(sp/a*100)}% spent (${fmt(a-sp)} left).`:`Plan "${esc(b.item)}": passed. You spent ${fmt(sp)} against ${fmt(a)}, over by ${fmt(sp-a)}.`})});
+ return W.sort((x,y)=>y.lv-x.lv)}
+function limAlertCard(){const W=limWarns(curMo());if(!W.length)return '';const top=W.some(w=>w.lv===2);
+ return `<div class="c" onclick="dashGo('bud')" style="cursor:pointer;border-color:${top?'var(--am)':'var(--gd)'}"><b class="${top?'red':'amb'}">${top?'⛔':'⚠'} Budget warning${W.length>1?'s':''}</b>${W.slice(0,3).map(w=>`<div class="row" style="justify-content:flex-start;gap:8px;padding:4px 0"><span>${w.lv===2?'⛔':'⚠'}</span><span class="${w.lv===2?'red':''}">${w.t}</span></div>`).join('')}${W.length>3?`<div class="mu">and ${W.length-3} more ›</div>`:'<div class="mu">Tap to open Plan ›</div>'}</div>`}
+function limNote(r){try{if(!r||!(n(r.amt)>0))return '';const out=[],M=mOf(r),a0=n(r.amt),k=limKey(catOf(r)),L=limList().find(l=>limKey(l.c)===k&&n(l.a)>0);
+ if(L){const a=n(L.a),after=catSpent(L.c,M),vb=limLv(after-a0,a),va=limLv(after,a);if(va>vb)out.push(va===2?`${L.c} limit ${after>a+.005?'passed':'reached'}`:`${L.c}: ${Math.round(after/a*100)}% of limit used`)}
+ const b=r.plan?D.bud.find(x=>x.id===r.plan):null;
+ if(b&&n(b.amt)>0){const a=n(b.amt),after=pSpent(b),vb=planLv(after-a0,a),va=planLv(after,a);if(va>vb)out.push(va===2?`"${b.item}" plan passed`:`"${b.item}": ${Math.round(after/a*100)}% spent`)}
+ return out.length?'⚠ '+out.join(' · '):''}catch(e){return ''}}
+function limCard(){const M=curMo(),L=limList().slice().sort((a,b)=>catSpent(b.c,M)/(n(b.a)||1)-catSpent(a.c,M)/(n(a.a)||1));
+ const rows=L.map(l=>{const a=n(l.a),sp=catSpent(l.c,M),p=a?sp/a*100:0,v=limLv(sp,a);
+  return `<div style="margin:12px 0"><div class="row"><b>${esc(l.c)}</b><b class="${v===2?'red':v===1?'amb':''}">${Math.round(p)}%</b></div><div class="bar"><i class="${v===2?'over':''}" style="width:${Math.min(100,p)}%"></i></div><div class="mu" style="font-size:12px">${fmt(sp)} of ${fmt(a)}${sp<a-.005?' · '+fmt(a-sp)+' left':sp>a+.005?' · over by '+fmt(sp-a):' · all used'}</div><div class="act"><button class="s" onclick="limEdit('${l.id}')">Change</button><button class="s dl" onclick="limDel('${l.id}')">Remove</button></div></div>`}).join('');
+ return `<h2>Spending limits</h2><div class="c"><p class="mu" style="margin-top:0">Set the most you want to spend on a kind of spending each month, for example Food or Transport. You get a warning at 80% and again at 100%. Plan items warn you the same way.</p>${rows}<label for="lm_c">Kind of spending</label><input id="lm_c" list="catList" placeholder="e.g. Food" autocomplete="off"><label for="lm_a">Limit for each month</label><input id="lm_a" type="number" inputmode="decimal" placeholder="e.g. 5000"><button class="b" onclick="limAdd()">+ Add limit</button></div>${catDL()}`}
+function limAdd(){const c=(($('#lm_c')||{}).value||'').trim(),a=n(($('#lm_a')||{}).value);
+ if(!c){uiAlert('Type the kind of spending, for example Food.');return}if(!(a>0)){uiAlert('Type the limit amount for one month.');return}
+ const ex=limList().find(l=>limKey(l.c)===limKey(c));if(ex){ex.a=a;ex.c=c}else limList().push({id:uid(),c,a});
+ save();go();toast('Limit saved: '+c+' '+fmt(a)+' a month')}
+async function limEdit(id){const l=limList().find(x=>x.id===id);if(!l)return;const v=await uiPrompt('New monthly limit for '+l.c,String(l.a),{title:'Change limit',mode:'numeric',ok:'Save'});if(v==null)return;const a=n(v);if(!(a>0)){uiAlert('Type an amount more than zero.');return}l.a=a;save();go()}
+async function limDel(id){const l=limList().find(x=>x.id===id);if(!l)return;if(!await uiConfirm('Remove the limit for '+l.c+'?'))return;D.lim=limList().filter(x=>x.id!==id);save();go()}
+
+/* ================= Loan check before borrowing ================= */
+let LC={a:'',r:'',rp:'y',m:'',mu:'m',t:'red',f:'',inc:''};
+function loanIncome(){const M=curMo(),A=[];for(let k=1;k<=3;k++){const s=sum(D.inc.filter(r=>mOf(r)===addM(M,-k)),r=>n(r.amt));if(s>0)A.push(s)}
+ if(A.length)return{v:Math.round(sum(A,x=>x)/A.length),src:'average of your last '+A.length+' month'+(A.length>1?'s':'')+' of recorded income'};
+ const c=sum(D.inc.filter(r=>mOf(r)===M),r=>n(r.amt));if(c>0)return{v:Math.round(c),src:'income recorded this month'};
+ const x=sum(D.xin.filter(b=>b.rec==='y'),b=>n(b.amt));if(x>0)return{v:x,src:'your expected monthly income'};return{v:0,src:''}}
+function loanCalc(){const P=n(LC.a),N=Math.round(n(LC.m)*(LC.mu==='y'?12:1)),rr=n(LC.r)/100,fee=n(LC.f);if(!(P>0)||!(N>0)||N>600)return null;
+ const rm=LC.rp==='y'?rr/12:rr;let inst;
+ if(LC.t==='flat')inst=(P+P*rm*N)/N;else inst=rm>0?P*rm/(1-Math.pow(1+rm,-N)):P/N;
+ inst=Math.ceil(inst*100)/100;const tot=Math.round(inst*N*100)/100,int=Math.max(0,Math.round((tot-P)*100)/100);
+ return{P,N,inst,tot,int,fee,cost:int+fee,annual:(LC.rp==='y'?rr:rr*12)*100}}
+function loanOut(){const c=loanCalc();if(!c)return '<p class="mu">Type the amount, the interest and how many months to see the result.</p>';
+ const li=loanIncome(),inc=LC.inc!==''?n(LC.inc):li.v,M=curMo(),bills=billsM(M).due;
+ const old=sum(D.debt.filter(d=>d.kind==='owe'&&d.lbill),d=>{const b=D.bill.find(x=>x.id===d.lbill);return b?bState(b,M).due:0});
+ const row=(l,v,cl)=>`<div class="row" style="padding:4px 0"><span>${l}</span><b class="${cl||''}">${v}</b></div>`;
+ let verdict='';
+ if(!(inc>0))verdict=`<div class="c" style="margin:10px 0 0"><b>Does it fit your income?</b><p class="mu" style="margin:4px 0 0">Type your monthly income above to find out.</p></div>`;
+ else{const free=inc-bills,left=free-c.inst,share=(old+c.inst)/inc*100,tight=left<inc*.25;
+  const cls=left<0?'red':tight?'amb':'grn',head=left<0?'⛔ Does not fit your income':tight?'⚠ Tight: it fits, but only just':'✓ It fits your income';
+  verdict=`<div class="c" style="margin:10px 0 0;border-color:${left<0?'var(--am)':tight?'var(--am)':'var(--gd)'}"><b class="${cls}">${head}</b>
+  <p class="mu" style="margin:4px 0 0">Income ${fmt(inc)} − bills ${fmt(bills)} = <b>${fmt(free)}</b> a month before this loan. After the ${fmt(c.inst)} instalment you would have <b class="${cls}">${left<0?'a shortfall of '+fmt(-left):fmt(left)}</b> a month.</p>
+  <p class="mu" style="margin:4px 0 0">${old>0?`Together with your current loan instalments (${fmt(old)}), loan`:'Loan'} payments would take <b>${Math.round(share)}%</b> of your income.${share>33?' A safe limit is about one third.':''}</p></div>`}
+ return `<div class="tot"><span>Monthly instalment<br><span class="mu">for ${c.N} month${c.N===1?'':'s'}</span></span><b>${fmt(c.inst)}</b></div>
+ <div style="padding:4px 2px">${row('You borrow',fmt(c.P))}${row('Interest you pay',fmt(c.int))}${c.fee>0?row('One-time fee',fmt(c.fee)):''}${row('Total you repay',fmt(c.tot),'red')}${row('Extra cost of borrowing',fmt(c.cost),'red')}</div>
+ <p class="mu" style="margin:2px 0 0">Every ${fmt(100)} borrowed costs you <b>${fmt(Math.round(c.cost/c.P*10000)/100)}</b> extra.</p>${verdict}
+ ${LC.t==='red'?`<div class="act"><button class="s" onclick="loanToDebt()">Take it: add to Debts ›</button></div>`:''}
+ <p class="mu" style="font-size:12px;margin:8px 0 0">Your income here is the ${LC.inc!==''?'amount you typed':li.src||'amount you typed'}. Check the lender’s own figures before you sign.</p>`}
+function lcSet(k,v){LC[k]=v;const o=document.getElementById('lc_out');if(o)o.innerHTML=loanOut()}
+function loanToDebt(){const c=loanCalc();if(!c)return;openF('debt',null,{kind:'owe',amt:c.P,itype:'red',irate:Math.round(c.annual*100)/100,tn:c.N,tu:'m'})}
+function loanCard(){const li=loanIncome(),opt=(v,l,s)=>`<option value="${v}" ${s===v?'selected':''}>${l}</option>`,inp=(id,k,ph,mode)=>`id="${id}" type="number" inputmode="${mode||'decimal'}" placeholder="${ph}" value="${esc(LC[k])}" oninput="lcSet('${k}',this.value)"`;
+ return `<details class="fold"${fk('lc')}><summary><span>🧮 Loan check: before you borrow</span></summary><div style="padding:0 4px 10px">
+ <p class="mu" style="margin-top:0">See the instalment, the total cost and whether the loan fits your income, before you say yes. Nothing is saved.</p>
+ <label for="lc_a">How much do you want to borrow?</label><input ${inp('lc_a','a','e.g. 50000')}>
+ <label for="lc_r">Interest (%)</label><div class="r"><input ${inp('lc_r','r','e.g. 14')} style="flex:1"><select onchange="lcSet('rp',this.value)" style="flex:1">${opt('y','a year',LC.rp)}${opt('m','a month',LC.rp)}</select></div>
+ <label for="lc_t">How is interest worked out?</label><select id="lc_t" onchange="lcSet('t',this.value)">${opt('red','Reducing balance (banks, most SACCOs)',LC.t)}${opt('flat','Flat (on the full amount, many mobile loans)',LC.t)}</select>
+ <label for="lc_m">How long to repay?</label><div class="r"><input ${inp('lc_m','m','e.g. 12','numeric')} style="flex:1"><select onchange="lcSet('mu',this.value)" style="flex:1">${opt('m','months',LC.mu)}${opt('y','years',LC.mu)}</select></div>
+ <label for="lc_f">One-time fee, if any (optional)</label><input ${inp('lc_f','f','e.g. 1000')}>
+ <label for="lc_i">Your income in a month</label><input id="lc_i" type="number" inputmode="decimal" placeholder="${li.v?'Using '+li.v:'e.g. 40000'}" value="${esc(LC.inc)}" oninput="lcSet('inc',this.value)">
+ <p class="mu" style="font-size:12px;margin:2px 0 8px">${li.v?'Left empty, the app uses the '+esc(li.src)+' ('+fmt(li.v)+').':'No income recorded yet, so type it here.'}</p>
+ <div id="lc_out">${loanOut()}</div></div></details>`}
+function loanHomeCard(){return `<div class="c" onclick="OPEN.set('debt|lc',true);dashGo('debt')" style="cursor:pointer"><b>🧮 Thinking of borrowing?</b><div class="mu">Check the instalment, the total cost and whether the loan fits your income before you say yes. ›</div></div>`}
+
 
 /* ---------- Report on screen ---------- */
 function repBlock0(){
@@ -740,6 +831,7 @@ function insights(){const M=curM(),PM=addM(M,-1),isCur=M===curMo(),cut=isCur?tod
  if(od.length)add('⚠',`${od.length} payment${od.length>1?'s are':' is'} overdue (${fmt(sum(od,x=>x.a))}): ${od.slice(0,3).map(x=>esc(x.t)).join(', ')}.`,'red',9);
  if(wk.length)add('📅',`${wk.length} payment${wk.length>1?'s are':' is'} due in the next 7 days (${fmt(sum(wk,x=>x.a))}).`,'amb',8);
  const A=mStats(M,cut),B=mStats(PM,cut),paidA=A.got-A.kept;
+ limWarns(M).forEach(w=>add(w.lv===2?'⛔':'⚠',w.t,w.lv===2?'red':'amb',w.lv===2?9:8));
  if(A.got&&paidA>A.got)add('⚠',`You have paid out ${fmt(paidA)} ${when}, more than the ${fmt(A.got)} you received.`,'red',8);
  else if(!A.got&&paidA>0)add('ℹ',`You have recorded spending ${when} but no money received.`,'',3);
  // category changes
@@ -792,7 +884,7 @@ async function quickSave(){const f=S.f,X=f.k==='inc',v=qVals();
  if(!X&&v.ac){const bl=accBal(v.ac);if(v.a>bl&&!await uiConfirm(accN(v.ac)+' has only '+fmt(bl)+'. After this it will be '+fmt(bl-v.a)+' (below zero).\n\nSave anyway?'))return}
  const r={id:uid(),date:today(),amt:v.a,paid:v.a,due:'',note:'',acc:v.ac};
  if(X)r.src=v.nm;else{r.item=v.nm;const p=D.exp.slice().reverse().find(e=>(e.item||'').trim().toLowerCase()===v.nm.toLowerCase()&&e.cat);r.cat=p?p.cat:''}
- D[f.k].push(r);if(v.ac)gset('la_'+f.k,v.ac);save();S.f=null;go();scrollTo(0,S.y||0);toast((X?'Money in':'Money out')+' saved: '+fmt(v.a)+(v.ac?' · '+accN(v.ac)+' now '+fmt(accBal(v.ac)):''))}
+ D[f.k].push(r);if(v.ac)gset('la_'+f.k,v.ac);save();S.f=null;go();scrollTo(0,S.y||0);toast((X?'Money in':'Money out')+' saved: '+fmt(v.a)+(v.ac?' · '+accN(v.ac)+' now '+fmt(accBal(v.ac)):'')+(X?'':(limNote(r)?' · '+limNote(r):'')))}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
 
 // ===== PDF report (print / Save as PDF, works offline) =====
@@ -958,7 +1050,7 @@ function dash(){
  const exp=` <div class="tot" onclick="dashGo('home')" style="cursor:pointer"><span>Expected balance<br><span class="mu">after bills, plan, credit and debts</span></span><b class="${proj<0?'amb':''}">${fmt(proj)}</b></div>`;
  const tiles=`<div class="g"><div class="tile" onclick="dashGo('inc')">Received<b class="grn">${fmt(got)}</b></div><div class="tile" onclick="dashGo('exp')">Spent<b class="red">${fmt(spent)}</b></div><div class="tile" onclick="dashGo('inc')">Still to come in<b class="grn">${fmt(comeIn)}</b></div><div class="tile" onclick="dashGo('exp')">Still to go out<b class="red">${fmt(goOut)}</b></div></div>`;
  const debtTiles=`<div class="g"><div class="tile" onclick="dashGo('debt')">Money owed to me<b class="grn">${fmt(owed)}</b></div><div class="tile" onclick="dashGo('debt')">Money I owe<b class="red">${fmt(owe)}</b></div></div>`;
- return {sum:head+gapBox()+(TB.some(t=>D[t].length)?'<div class="hfb"><span class="mu">Tap a heading to see the details.</span><button class="s" onclick="hAll(1)">Open all</button><button class="s" onclick="hAll(0)">Close all</button></div>':'')+'<div class="dg">'+fiveQ()+assistHome()+healthHome()+goalHome()+quoteCard()+'</div>',det};
+ return {sum:head+safeCard()+limAlertCard()+gapBox()+(TB.some(t=>D[t].length)?'<div class="hfb"><span class="mu">Tap a heading to see the details.</span><button class="s" onclick="hAll(1)">Open all</button><button class="s" onclick="hAll(0)">Close all</button></div>':'')+'<div class="dg">'+fiveQ()+assistHome()+healthHome()+goalHome()+loanHomeCard()+quoteCard()+'</div>',det};
 }
 function home(){return dash().sum}
 function hAll(on){['q1','q2','q3','q4','q5','asst','hlth','goal'].forEach(k=>OPEN.set('home|h|'+k,!!on));go()}
@@ -1016,7 +1108,7 @@ function debt(){
  const tab=S.dt==='owe'?'owe':'owed',nOwed=A.filter(d=>d.kind==='owed').length,nOwe=A.filter(d=>d.kind==='owe').length;
  const L=A.filter(d=>d.kind===tab).slice().sort((a,b)=>left(b)-left(a));
  const tabs=`<div class="dtabs"><button class="owed ${tab==='owed'?'on':''}" onclick="S.dt='owed';go()">Who owes me · ${nOwed}<b class="grn">${fmt(owedT)}</b></button><button class="owe ${tab==='owe'?'on':''}" onclick="S.dt='owe';go()">Who I owe · ${nOwe}<b class="red">${fmt(oweT)}</b></button></div>`;
- return bar()+tabs+`<div class="r"><button class="b" onclick="openF('debt',null,{kind:'${tab}'})">+ Add ${tab==='owe'?'what I owe':'what is owed to me'}</button><button class="b" onclick="openB('debt','${tab}')">+ Add several</button></div>`+
+ return bar()+loanCard()+tabs+`<div class="r"><button class="b" onclick="openF('debt',null,{kind:'${tab}'})">+ Add ${tab==='owe'?'what I owe':'what is owed to me'}</button><button class="b" onclick="openB('debt','${tab}')">+ Add several</button></div>`+
   `<p class="mu">Biggest amount still to ${tab==='owe'?'pay':'come in'} is at the top.</p>`+
   (L.length?'<div class="dg">'+L.map(d=>card(d,tab)).join('')+'</div>':`<p class="mu">${tab==='owe'?'You have not recorded any money you owe yet.':'Nobody owes you anything recorded yet.'}</p>`);
 }
@@ -1095,6 +1187,7 @@ async function saveF(){
  if(id)Object.assign(D[t].find(x=>x.id===id),rec);else D[t].push(rec);
  if(t==='debt')syncLoanBill(id?D.debt.find(x=>x.id===id):rec);
  save();reveal(t,rec.date);closeF();
+ if(t==='exp'&&!id){const w=limNote(rec);if(w)toast(w)}
 }
 async function buildRec(t,o,id,pre,pf){
  const uiAlert=m=>window.uiAlert(pf+m),uiConfirm=m=>window.uiConfirm(pf+m);
@@ -1680,7 +1773,7 @@ if(LOCKED)showLock(true);
 
 render();
 if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!sessionStorage.getItem('sw0')&&!navigator.serviceWorker.controller)return;rl=true;location.reload()});
-navigator.serviceWorker.register('sw.js?v=1.0.11',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
+navigator.serviceWorker.register('sw.js?v=1.0.12',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
 
 
 // ===== Full guide (the ? button): numbered sections that unfold, contents list, back to contents =====
