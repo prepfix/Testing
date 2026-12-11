@@ -1744,7 +1744,7 @@ async function lockOff(){if(!await verifyUser())return;try{localStorage.removeIt
 async function lockReset(){
  const v=await uiPrompt('To remove the lock, type your registered phone number:');if(v==null)return;
  if(String(v).replace(/\D/g,'').slice(-9)===PH){try{localStorage.removeItem(LK);localStorage.removeItem(LP)}catch(e){}unlocked()}else uiAlert('That is not the registered number.')}
-function unlocked(){LOCKED=false;const d=document.getElementById('lockscr');if(d)d.remove();render();syncSoon(300);setTimeout(()=>remCheck(),700)}
+function unlocked(){LOCKED=false;const d=document.getElementById('lockscr');if(d)d.remove();render();if(window.SHARE_PEND)setTimeout(shareOpen,300);syncSoon(300);setTimeout(()=>remCheck(),700)}
 async function tryUnlock(){
  if(LBUSY)return;LBUSY=true;let ok=false;const pm=!!pget();
  if(pm){const i=document.getElementById('lkp');ok=!!i&&await pinCheck(i.value);if(!ok&&i)i.value=''}
@@ -2041,7 +2041,7 @@ function impParseAll(items){const seen=new Set(),rows=[],skipped=[];
 let IMP=null;
 const IMP_KL={mpesa:'M-Pesa',bank:'Bank',cash:'Cash',save:'Savings (e.g. M-Shwari)'};
 const impMapGet=()=>{try{return JSON.parse(gget('impmap')||'{}')||{}}catch(e){return{}}};
-function openImp(){S.y=scrollY;IMP={step:1,text:'',rows:[],skipped:[],fees:true,def:{}};S.f={imp:1};go();scrollTo(0,0)}
+function openImp(){S.y=scrollY;IMP={step:1,text:gget('shin')||'',rows:[],skipped:[],fees:true,def:{}};S.f={imp:1};go();scrollTo(0,0)}
 function impAccFor(kind,bank){if(!kind)return '';const L=D.acc.filter(a=>a.kind===kind);
  if(kind==='bank'&&bank){const k=String(bank).toLowerCase().replace(/[^a-z0-9]/g,'');const b=L.find(a=>String(a.name).toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(k)>-1);if(b)return b.id}
  return L.length?L[0].id:''}
@@ -2092,23 +2092,29 @@ function impPrevHtml(t){if(!t||!t.trim())return '';
  R.slice(0,40).map(r=>{const l=lab[r.kind];return `<div class="row" style="padding:7px 0;border-top:1px solid var(--ln);align-items:flex-start"><span><b>${esc(r.who)}</b><br><span class="mu">${esc(dShow(r.date||today()))} · ${r.src==='mpesa'?'M-Pesa':'Bank'} · <span class="t">${l[0]}</span></span></span><b class="${l[1]}" style="white-space:nowrap">${l[2]}${fmt(r.amt)}</b></div>`}).join('')+
  (R.length>40?`<p class="mu" style="margin:6px 0 0">…and ${R.length-40} more</p>`:'')+'</div>'}
 let IMPT=null;
-function impCount(){const e=document.getElementById('im_cnt');if(e)e.textContent=impCountTxt(IMP.text);clearTimeout(IMPT);IMPT=setTimeout(()=>{const v=document.getElementById('im_prev');if(v&&IMP&&IMP.step===1)v.innerHTML=impPrevHtml(IMP.text)},350)}
+function impCount(){gset('shin',IMP.text&&IMP.text.trim()?IMP.text:null);const e=document.getElementById('im_cnt');if(e)e.textContent=impCountTxt(IMP.text);clearTimeout(IMPT);IMPT=setTimeout(()=>{const v=document.getElementById('im_prev');if(v&&IMP&&IMP.step===1)v.innerHTML=impPrevHtml(IMP.text)},350)}
 async function impPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
  if(!t||!t.trim()){uiAlert('I could not read your clipboard. Press and hold inside the box and tap Paste instead.');return}
- IMP.text=(IMP.text&&IMP.text.trim()?IMP.text.replace(/\s+$/,'')+'\n\n':'')+t.trim();go()}
+ IMP.text=(IMP.text&&IMP.text.trim()?IMP.text.replace(/\s+$/,'')+'\n\n':'')+t.trim();gset('shin',IMP.text);go()}
+/* ===== Share to the toolkit: select text in any app, tap Share, choose Money Toolkit. Each share is added to the import box. ===== */
+function shareOpen(){window.SHARE_PEND=false;const c=(gget('shin')||'').trim()?impSplit(gget('shin')).length:0;S.f=null;openImp();toast(c?c+' message'+(c===1?'':'s')+' collected. Share more, or tap Read messages.':'Nothing to import yet.')}
+(function(){try{const u=new URLSearchParams(location.search);if(!(u.has('text')||u.has('title')||u.has('url')))return;
+ const t=(u.get('text')||u.get('title')||'').trim();history.replaceState(null,'',location.pathname+location.hash);if(!t)return;
+ const old=(gget('shin')||'').trim();gset('shin',(old?old.replace(/\s+$/,'')+'\n\n':'')+t);
+ if(LOCKED)window.SHARE_PEND=true;else setTimeout(shareOpen,300)}catch(e){}})();
 function impView(){
  if(!IMP)IMP={step:1,text:'',rows:[],skipped:[],fees:true,def:{}};
  if(IMP.step===1)return `<h2>Import from messages</h2><div class="c">
  <p class="mu" style="margin-top:0">Copy your M-Pesa or bank messages and paste them here. The app reads them on this phone only. Nothing is sent anywhere.</p>
  <label for="im_t">Paste your messages</label><textarea id="im_t" rows="9" placeholder="Paste one message or many. For example:&#10;QGH7ABC123 Confirmed. Ksh500.00 sent to JOHN…" oninput="IMP.text=this.value;impCount()">${esc(IMP.text)}</textarea>
  <p class="mu" id="im_cnt" style="margin:2px 0 0">${impCountTxt(IMP.text)}</p>
- <div class="r" style="margin-top:6px"><button class="s" style="margin:0" onclick="impPaste()">📋 Paste from clipboard (adds to the box)</button><button class="s" style="margin:0" onclick="IMP.text='';go()">Clear</button></div>
+ <div class="r" style="margin-top:6px"><button class="s" style="margin:0" onclick="impPaste()">📋 Paste from clipboard (adds to the box)</button><button class="s" style="margin:0" onclick="IMP.text='';gset('shin',null);go()">Clear</button></div>
  <div id="im_prev">${impPrevHtml(IMP.text)}</div>
  <div class="r" style="margin-top:10px"><button class="b" onclick="impRead()">Read messages</button><button class="s" style="margin:0" onclick="closeF()">Cancel</button></div>
  <label style="margin-top:14px">Or choose a saved file (.txt, .csv, or an SMS Backup &amp; Restore .xml)</label><input type="file" accept=".txt,.csv,.xml,text/plain,text/csv,text/xml,application/xml" onchange="impFile(this)"></div>
  <details class="fold"${fk('impHelp')}><summary><span>How do I copy my messages?</span></summary><div class="c"><ol style="margin:0;padding-left:20px">
  <li>Open your <b>Messages</b> app and find the M-Pesa or bank messages.</li><li>Press and hold a message, tap <b>Select</b>, tick as many messages as you like, then tap <b>Copy</b>. Or copy one message at a time.</li><li>Tap <b>Paste from clipboard</b> after each copy. Every paste is added to the box, so you can build up a long list.</li><li>Come back here, press in the box above and tap <b>Paste</b>.</li><li>Tap <b>Read messages</b>, then say what each payment was for.</li></ol>
- <p class="mu">Works with M-Pesa (sent, paid, received, withdrawals, airtime) and most Kenyan bank alerts (debited / credited). A message you already imported is marked so it is not added twice.</p></div></details>`;
+ <p class="mu"><b>Faster:</b> in your Messages app, select a message, tap <b>Share</b> and choose <b>Money Toolkit</b>. It is added to the box here. Repeat for each message, then tap <b>Read messages</b>.</p><p class="mu">Works with M-Pesa (sent, paid, received, withdrawals, airtime) and most Kenyan bank alerts (debited / credited). A message you already imported is marked so it is not added twice.</p></div></details>`;
  const R=IMP.rows,on=R.filter(r=>r.on).length,fees=sum(R.filter(r=>r.on&&r.kind!=='inc'),r=>n(r.fee)),old=impOld(),ks=Object.keys(IMP.def);
  const incList=`<datalist id="impInc">${[...new Set(D.inc.map(x=>x.src).concat(['Salary','Sales','Business','Casual work','Farm produce','Gift','Refund']).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const row=(r,i)=>{const X=r.kind==='inc',T=r.kind==='tr',tb=(k,l)=>`<button type="button" class="${r.kind===k?'b':'s'}" style="padding:8px 2px;margin:0;font-size:13px" onclick="impKind(${i},'${k}')">${l}</button>`;
@@ -2142,7 +2148,7 @@ async function impSave(){
   if(IMP.fees&&r.kind!=='inc'&&r.fee>0){D.exp.push({id:uid(),date:r.date,item:(r.src==='mpesa'?'M-Pesa':'Bank')+' charges',cat:'Charges',amt:r.fee,paid:r.fee,due:'',note:'Charge for: '+nm,acc:r.kind==='exp'?r.acc:r.from,bm:'',plan:'',ref:r.ref+'-fee'});f++}
   if(r.purpose&&r.kind!=='tr'){const k=impKey(r.who);if(k)map[k]=r.purpose}});
  const ks=Object.keys(map);if(ks.length>600)ks.slice(0,ks.length-600).forEach(k=>delete map[k]);gset('impmap',JSON.stringify(map));
- save();IMP=null;S.f=null;go();scrollTo(0,0);
+ save();gset('shin',null);IMP=null;S.f=null;go();scrollTo(0,0);
  toast(('Saved '+(e?e+' out · ':'')+(i?i+' in · ':'')+(t?t+' moved · ':'')+(f?f+' charges':'')).replace(/ · $/,''))}
 
 </script>
