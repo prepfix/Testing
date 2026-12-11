@@ -53,6 +53,8 @@ nav button.on{background:linear-gradient(160deg,var(--ac),var(--ac2));color:#fff
 input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg2);color:var(--tx);font:inherit;font-size:16px;margin:4px 0;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 22%,transparent)}
 .srcv{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.qfix{position:fixed;z-index:61;left:0;right:0;margin:0;display:none}.qfix .qd{margin:0;border-radius:14px 14px 0 0;padding:8px 14px 8px 16px}.qfix .qd:before{font-size:56px;top:-8px}.qfix .qd .qh{font-size:10px;letter-spacing:1.2px}.qfix .qd .qt{margin:3px 18px 0 0;font-size:13px;line-height:1.35}.qfix .qd .qa{margin:3px 0 0;font-size:11.5px;line-height:1.3}
+#v.hq{padding-bottom:calc(90px + var(--qh,0px))}
 .c.bcard{border:3px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--ac) 0%,var(--ac) 45%,#3b82f6 55%,#3b82f6 100%) border-box}
 label{display:block;font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--mu);margin-top:8px}
 .r{display:flex;gap:10px}.r>*{flex:1}
@@ -193,7 +195,7 @@ header .dl[hidden]{display:none}header .dl.w{background:#ffd34d}header .dl.x{bac
 @media(max-width:699px){nav{gap:0;padding-left:2px;padding-right:2px}nav button{font-size:9px;letter-spacing:-.2px;padding:6px 0 5px;min-width:0}nav button svg{width:20px;height:20px}nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
 nav .ts{display:none}@media(max-width:699px){nav .tl{display:none}nav .ts{display:block}}
 .q5{padding:12px 14px}.qh2{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;margin:0 0 8px}.qh2 span{flex:0 0 22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
-#fab{position:fixed;right:12px;bottom:calc(116px + env(safe-area-inset-bottom,0px));z-index:67;width:50px;height:50px;border-radius:50%;border:0;background:linear-gradient(160deg,var(--ac),var(--ac2));color:#fff;font-size:30px;line-height:50px;padding:0;opacity:.95;box-shadow:0 10px 22px -8px rgba(0,0,0,.55);cursor:pointer}@media(min-width:1000px){#fab{bottom:70px;right:36px}}
+#fab{position:fixed;right:12px;bottom:calc(116px + var(--qh,0px) + env(safe-area-inset-bottom,0px));z-index:67;width:50px;height:50px;border-radius:50%;border:0;background:linear-gradient(160deg,var(--ac),var(--ac2));color:#fff;font-size:30px;line-height:50px;padding:0;opacity:.95;box-shadow:0 10px 22px -8px rgba(0,0,0,.55);cursor:pointer}@media(min-width:1000px){#fab{bottom:70px;right:36px}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.chip{border:1px solid var(--ln);background:var(--sf);color:var(--tx);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
 .toast{position:fixed;left:50%;width:max-content;text-align:center;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom,0px));z-index:9998;background:#10231a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
 #v{padding-bottom:90px}
@@ -937,7 +939,15 @@ function insRow(x){return `<div class="row" style="justify-content:flex-start;ga
 function assistHome(){const I=insights();if(!I.length)return '';return hFold('asst','💬','Money Assistant',I.length+(I.length===1?' note':' notes'),'',`${I.slice(0,5).map(insRow).join('')}${I.length>5?`<details class="fold sub"${fk('ins')}><summary>${I.length-5} more</summary>${I.slice(5).map(insRow).join('')}</details>`:''}`,'','')}
 
 /* ---- Quick record ---- */
-function fabSync(){let f=document.getElementById('fab');if(!f){document.body.insertAdjacentHTML('beforeend','<button id="fab" aria-label="Quick record" title="Quick record" onclick="openQ()">+</button>');f=document.getElementById('fab')}f.style.display=S.f||LOCKED?'none':''}
+function qfixSync(){let q=document.getElementById('qfix');if(!q){document.body.insertAdjacentHTML('beforeend','<div id="qfix" class="qfix"></div>');q=document.getElementById('qfix')}
+ const on=S.v==='home'&&!S.f&&!LOCKED&&!document.getElementById('pconly'),v=document.getElementById('v');
+ if(!on){q.style.display='none';document.documentElement.style.setProperty('--qh','0px');if(v)v.classList.remove('hq');return}
+ q.innerHTML=quoteCard();q.style.display='block';
+ const nv=document.getElementById('nv'),ft=document.querySelector('footer'),side=nv&&nv.offsetWidth<innerWidth*.6;
+ if(side){q.style.left=nv.offsetWidth+'px';q.style.bottom=(ft?ft.offsetHeight:0)+'px'}else{q.style.left='0';q.style.bottom=Math.max(0,innerHeight-nv.getBoundingClientRect().top)+'px'}
+ document.documentElement.style.setProperty('--qh',q.offsetHeight+'px');if(v)v.classList.add('hq')}
+addEventListener('resize',()=>{try{qfixSync()}catch(e){}});
+function fabSync(){try{qfixSync()}catch(e){}let f=document.getElementById('fab');if(!f){document.body.insertAdjacentHTML('beforeend','<button id="fab" aria-label="Quick record" title="Quick record" onclick="openQ()">+</button>');f=document.getElementById('fab')}f.style.display=S.f||LOCKED?'none':''}
 function openQ(k){S.y=scrollY;S.f={quick:1,k:k||'exp'};go();scrollTo(0,0);setTimeout(()=>{const e=document.getElementById('q_amt');if(e)e.focus()},60)}
 function qKeep(){const a=document.getElementById('q_amt'),c=document.getElementById('q_acc');if(a)S.f.amt=a.value;if(c&&c.value!=='__new')S.f.acc=c.value;S.f.nm=''}
 function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a,b)=>String(b.date||'').localeCompare(a.date||'')),seen=new Set(),ch=[];
@@ -1123,7 +1133,7 @@ function dash(){
  const exp=` <div class="tot" onclick="dashGo('home')" style="cursor:pointer"><span>Expected balance<br><span class="mu">after bills, plan, credit and debts</span></span><b class="${proj<0?'amb':''}">${fmt(proj)}</b></div>`;
  const tiles=`<div class="g"><div class="tile" onclick="dashGo('inc')">Received<b class="grn">${fmt(got)}</b></div><div class="tile" onclick="dashGo('exp')">Spent<b class="red">${fmt(spent)}</b></div><div class="tile" onclick="dashGo('inc')">Still to come in<b class="grn">${fmt(comeIn)}</b></div><div class="tile" onclick="dashGo('exp')">Still to go out<b class="red">${fmt(goOut)}</b></div></div>`;
  const debtTiles=`<div class="g"><div class="tile" onclick="dashGo('debt')">Money owed to me<b class="grn">${fmt(owed)}</b></div><div class="tile" onclick="dashGo('debt')">Money I owe<b class="red">${fmt(owe)}</b></div></div>`;
- return {sum:head+safeCard()+limAlertCard()+gapBox()+(TB.some(t=>D[t].length)?'<div class="hfb"><span class="mu">Tap a heading to see the details. Tap any underlined amount to see where it comes from.</span><button class="s" onclick="hAll(1)">Open all</button><button class="s" onclick="hAll(0)">Close all</button></div>':'')+'<div class="dg">'+fiveQ()+assistHome()+healthHome()+goalHome()+loanHomeCard()+quoteCard()+'</div>',det};
+ return {sum:head+safeCard()+limAlertCard()+gapBox()+(TB.some(t=>D[t].length)?'<div class="hfb"><span class="mu">Tap a heading to see the details. Tap any underlined amount to see where it comes from.</span><button class="s" onclick="hAll(1)">Open all</button><button class="s" onclick="hAll(0)">Close all</button></div>':'')+'<div class="dg">'+fiveQ()+assistHome()+healthHome()+goalHome()+loanHomeCard()+'</div>',det};
 }
 function home(){return dash().sum}
 function hAll(on){['q1','q2','q3','q4','q5','asst','hlth','goal'].forEach(k=>OPEN.set('home|h|'+k,!!on));go()}
@@ -1480,7 +1490,6 @@ function backup(){D.lastBackup=Date.now();save();dl('Money Toolkit backup '+fDay
 function homeTop(){return syncBanner()+homeTop0()}
 function homeTop0(){const has=TB.some(t=>D[t].length),old=D.lastBackup?(Date.now()-D.lastBackup)/864e5:999;
  return curCard()+
- (!S.f?`<div class="c" onclick="openImp()" style="cursor:pointer"><b>📩 Import bank &amp; M-Pesa messages</b><p class="mu" style="margin:4px 0 0">Paste your messages, then say what each payment was for. Quick way to fill in Money In, Money Out and transfers.</p></div>`:'')+
  (has&&old>14?`<div class="c" style="border-color:var(--gd)"><b>Save your records</b><p class="mu">Last backup: ${D.lastBackup?'over 2 weeks ago':'none yet'}.</p><button class="b" onclick="backup()">Save backup now</button></div>`:'')}
 function restore(el){const f=el.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const d=JSON.parse(rd.result);if(!d||typeof d!=='object'||!TB.some(k=>Array.isArray(d[k])))throw 0;if(await uiConfirm('Replace all current records with this backup? Export your current backup first if needed.'+(gget('on')==='1'?'\n\nEmail backup is ON: your email backup will also be updated.':''))){D=Object.assign({inc:[],exp:[],bud:[],xin:[],debt:[],acc:[],ast:[],bill:[],tr:[],goal:[],cur:'KSh'},d);TB.forEach(t=>{D[t]=Array.isArray(D[t])?D[t]:[];D[t].forEach(r=>{delete r.scope;delete r.who;delete r.costs;});});delete D.ids;save();S.who='';S.m='';go();uiAlert('Backup imported successfully.')}}catch(e){uiAlert('That is not a valid PREPFIX JSON backup.')}};rd.readAsText(f)}
 // ===== Backup by email: the user's records are kept safe under their email, restored on any phone with a code sent to that email =====
@@ -1992,7 +2001,7 @@ function endTour(){tset();const t=document.getElementById('tour');if(t)t.remove(
 window.showTour=showTour;
 function startCard(){
  if(TB.some(t=>D[t].length))return '';
- return `<div class="c qs"><b>Get started in 3 steps</b><ol><li><div class="n">1</div><span><b>Add your accounts</b>M-Pesa, bank, SACCO, cash and what is in each.</span><button class="b" onclick="openF('acc')">Add</button></li><li><div class="n">2</div><span><b>Add your monthly bills</b>Rent, electricity, fees.</span><button class="b" onclick="openF('bill')">Add</button></li><li><div class="n">3</div><span><b>Record money in and out</b>Pick the account each time.</span><button class="b" onclick="openF('inc')">Add</button></li></ol></div>`}
+ return `<details class="fold"${fk('h','start')} open><summary><span>Get started in 3 steps</span></summary><div class="c qs"><ol><li><div class="n">1</div><span><b>Add your accounts</b>M-Pesa, bank, SACCO, cash and what is in each.</span><button class="b" onclick="openF('acc')">Add</button></li><li><div class="n">2</div><span><b>Add your monthly bills</b>Rent, electricity, fees.</span><button class="b" onclick="openF('bill')">Add</button></li><li><div class="n">3</div><span><b>Record money in and out</b>Pick the account each time.</span><button class="b" onclick="openF('inc')">Add</button></li></ol></div></details>`}
 if(tget()!=='1')setTimeout(()=>showTour(0),400);
 
 // ===== Money principle of the day (one per day; a new one tomorrow): all 90 shown once every 90 days, in a new mixed order each round, never the same topic two days running =====
