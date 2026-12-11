@@ -426,6 +426,26 @@ u.gi{background:var(--gn,#4fd69b)}u.ex{background:var(--rd,#ff8f80)}
 .calleg{font-size:12px;margin:6px 0 0}.calleg u{vertical-align:middle}
 .calday{margin-top:10px;padding:10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg2)}
 </style>
+<script>
+/* Amount boxes show thousands commas while typing: 1000 becomes 1,000 */
+(function(){
+ function fmtv(el){var v=el.value,p=el.selectionStart==null?v.length:el.selectionStart;
+  var left=v.slice(0,p).replace(/[^0-9.]/g,'').length,neg=/^\s*-/.test(v),raw=v.replace(/[^0-9.]/g,''),i=raw.indexOf('.'),
+   ip=i<0?raw:raw.slice(0,i),fp=i<0?'':'.'+raw.slice(i+1).replace(/\./g,'');
+  ip=ip.replace(/^0+(?=\d)/,'');
+  var out=(neg?'-':'')+ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+fp;if(out===v)return;el.value=out;
+  var c=0,k=0;if(left===0)k=neg?1:0;else{for(k=0;k<out.length&&c<left;k++){if(/[0-9.]/.test(out[k]))c++}}
+  try{el.setSelectionRange(k,k)}catch(x){}}
+ window.mtMoneyFmt=fmtv;
+ function conv(){var L=document.querySelectorAll('input[type=number]');for(var j=0;j<L.length;j++){var e=L[j],v=e.value;
+   e.type='text';e.setAttribute('inputmode','decimal');e.removeAttribute('step');e.setAttribute('autocomplete','off');e.dataset.money='1';
+   if(v!=='')fmtv(e)}}
+ var q=0;function sched(){if(q)return;q=requestAnimationFrame(function(){q=0;conv()})}
+ function init(){conv();new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}
+ document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.money)fmtv(t)},true);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
 
@@ -719,7 +739,7 @@ function limNote(r){try{if(!r||!(n(r.amt)>0))return '';const out=[],M=mOf(r),a0=
 function limCard(){const M=curMo(),L=limList().slice().sort((a,b)=>catSpent(b.c,M)/(n(b.a)||1)-catSpent(a.c,M)/(n(a.a)||1));
  const rows=L.map(l=>{const a=n(l.a),sp=catSpent(l.c,M),p=a?sp/a*100:0,v=limLv(sp,a);
   return `<div style="margin:12px 0"><div class="row"><b>${esc(l.c)}</b><b class="${v===2?'red':v===1?'amb':''}">${Math.round(p)}%</b></div><div class="bar"><i class="${v===2?'over':''}" style="width:${Math.min(100,p)}%"></i></div><div class="mu" style="font-size:12px">${fmt(sp)} of ${fmt(a)}${sp<a-.005?' · '+fmt(a-sp)+' left':sp>a+.005?' · over by '+fmt(sp-a):' · all used'}</div><div class="act"><button class="s" onclick="limEdit('${l.id}')">Change</button><button class="s dl" onclick="limDel('${l.id}')">Remove</button></div></div>`}).join('');
- return `<h2>Spending limits</h2><div class="c"><p class="mu" style="margin-top:0">Set the most you want to spend on a kind of spending each month, for example Food or Transport. You get a warning at 80% and again at 100%. Plan items warn you the same way.</p>${rows}<label for="lm_c">Kind of spending</label><input id="lm_c" list="catList" placeholder="e.g. Food" autocomplete="off"><label for="lm_a">Limit for each month</label><input id="lm_a" type="number" inputmode="decimal" placeholder="e.g. 5000"><button class="b" onclick="limAdd()">+ Add limit</button></div>${catDL()}`}
+ return `<h2>Spending limits</h2><div class="c"><p class="mu" style="margin-top:0">Set the most you want to spend on a kind of spending each month, for example Food or Transport. You get a warning at 80% and again at 100%. Plan items warn you the same way.</p>${rows}<label for="lm_c">Kind of spending</label><input id="lm_c" list="catList" placeholder="e.g. Food" autocomplete="off"><label for="lm_a">Limit for each month</label><input id="lm_a" type="number" inputmode="decimal" placeholder="e.g. 5,000"><button class="b" onclick="limAdd()">+ Add limit</button></div>${catDL()}`}
 function limAdd(){const c=(($('#lm_c')||{}).value||'').trim(),a=n(($('#lm_a')||{}).value);
  if(!c){uiAlert('Type the kind of spending, for example Food.');return}if(!(a>0)){uiAlert('Type the limit amount for one month.');return}
  const ex=limList().find(l=>limKey(l.c)===limKey(c));if(ex){ex.a=a;ex.c=c}else limList().push({id:uid(),c,a});
@@ -759,12 +779,12 @@ function loanToDebt(){const c=loanCalc();if(!c)return;openF('debt',null,{kind:'o
 function loanCard(){const li=loanIncome(),opt=(v,l,s)=>`<option value="${v}" ${s===v?'selected':''}>${l}</option>`,inp=(id,k,ph,mode)=>`id="${id}" type="number" inputmode="${mode||'decimal'}" placeholder="${ph}" value="${esc(LC[k])}" oninput="lcSet('${k}',this.value)"`;
  return `<details class="fold"${fk('lc')}><summary><span>🧮 Loan check: before you borrow</span></summary><div style="padding:0 4px 10px">
  <p class="mu" style="margin-top:0">See the instalment, the total cost and whether the loan fits your income, before you say yes. Nothing is saved.</p>
- <label for="lc_a">How much do you want to borrow?</label><input ${inp('lc_a','a','e.g. 50000')}>
+ <label for="lc_a">How much do you want to borrow?</label><input ${inp('lc_a','a','e.g. 50,000')}>
  <label for="lc_r">Interest (%)</label><div class="r"><input ${inp('lc_r','r','e.g. 14')} style="flex:1"><select onchange="lcSet('rp',this.value)" style="flex:1">${opt('y','a year',LC.rp)}${opt('m','a month',LC.rp)}</select></div>
  <label for="lc_t">How is interest worked out?</label><select id="lc_t" onchange="lcSet('t',this.value)">${opt('red','Reducing balance (banks, most SACCOs)',LC.t)}${opt('flat','Flat (on the full amount, many mobile loans)',LC.t)}</select>
  <label for="lc_m">How long to repay?</label><div class="r"><input ${inp('lc_m','m','e.g. 12','numeric')} style="flex:1"><select onchange="lcSet('mu',this.value)" style="flex:1">${opt('m','months',LC.mu)}${opt('y','years',LC.mu)}</select></div>
- <label for="lc_f">One-time fee, if any (optional)</label><input ${inp('lc_f','f','e.g. 1000')}>
- <label for="lc_i">Your income in a month</label><input id="lc_i" type="number" inputmode="decimal" placeholder="${li.v?'Using '+li.v:'e.g. 40000'}" value="${esc(LC.inc)}" oninput="lcSet('inc',this.value)">
+ <label for="lc_f">One-time fee, if any (optional)</label><input ${inp('lc_f','f','e.g. 1,000')}>
+ <label for="lc_i">Your income in a month</label><input id="lc_i" type="number" inputmode="decimal" placeholder="${li.v?'Using '+li.v:'e.g. 40,000'}" value="${esc(LC.inc)}" oninput="lcSet('inc',this.value)">
  <p class="mu" style="font-size:12px;margin:2px 0 8px">${li.v?'Left empty, the app uses the '+esc(li.src)+' ('+fmt(li.v)+').':'No income recorded yet, so type it here.'}</p>
  <div id="lc_out">${loanOut()}</div></div></details>`}
 function loanHomeCard(){return `<div class="c" onclick="OPEN.set('debt|lc',true);dashGo('debt')" style="cursor:pointer"><b>🧮 Thinking of borrowing?</b><div class="mu">Check the instalment, the total cost and whether the loan fits your income before you say yes. ›</div></div>`}
@@ -1138,7 +1158,7 @@ const save=()=>{const ch=stamp();persist();if(ch)syncSoon(1500);try{remSave()}ca
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const catOf=r=>(r.cat||'').trim()||(r.item||'').trim()||'Other';
-const n=x=>parseFloat(x)||0;
+const n=x=>parseFloat(String(x==null?'':x).replace(/,/g,''))||0;
 const fmt=x=>D.cur+' '+n(x).toLocaleString(undefined,{maximumFractionDigits:2});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1658,7 +1678,7 @@ function uiBox(o){return new Promise(res=>{
  d.className='uibox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
  const lines=String(o.text||'').split('\n').map(x=>esc(x)).join('<br>');
  d.innerHTML='<div class="c uicard">'+(o.title?'<b class="uit">'+esc(o.title)+'</b>':'')+(lines?'<p class="uitx">'+lines+'</p>':'')+(o.input?'<input class="uiin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"'+(o.mode?' inputmode="'+o.mode+'"':'')+' placeholder="'+esc(o.ph||'')+'">':'')+'<div class="uib">'+o.btns.map((b,i)=>'<button type="button" class="'+b[2]+'" data-i="'+i+'">'+esc(b[0])+'</button>').join('')+'</div></div>';
- const inp=d.querySelector('.uiin');if(inp)inp.value=o.def==null?'':String(o.def);
+ const inp=d.querySelector('.uiin');if(inp)inp.value=o.def==null?'':String(o.def);if(inp&&/how much|amount|limit|balance|worth|money/i.test(String(o.text||'')+' '+(o.title||''))&&!/code|phone|email|number\)/i.test(String(o.text||''))){inp.dataset.money='1';inp.setAttribute('inputmode','decimal');if(window.mtMoneyFmt)window.mtMoneyFmt(inp)}
  const val=i=>o.btns[i][1]==='__in'?inp.value:o.btns[i][1];
  const done=v=>{d.remove();document.removeEventListener('keydown',kd,true);try{prev&&prev.focus&&prev.focus()}catch(e){}res(v)};
  const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(o.esc)}else if(e.key==='Enter'&&(!inp||e.target===inp)){e.preventDefault();e.stopPropagation();done(val(o.btns.length-1))}};
@@ -2495,7 +2515,7 @@ let STK=null;
 function stkEls(){const r=!!document.getElementById('rp');return{r,inp:$g(r?'#rp':'#sp'),pay:$g(r?'#rm':'#sm'),ss:$g(r?'#rs':'#ss'),btn:$g(r?'#rb':'#sb')}}
 window.stkPay=async function(){
   const E=stkEls();if(!E.inp)return;const v=E.inp.value,m=E.pay?E.pay.value.trim():'';
-  if(!okPhone(v)){E.ss.className='ss er';E.ss.textContent='Enter a valid phone number, e.g. 0712345678.';return}
+  if(!okPhone(v)){E.ss.className='ss er';E.ss.textContent='Enter a valid phone number, e.g. 712,345,678.';return}
   if(m&&!okPhone(m)){E.ss.className='ss er';E.ss.textContent='Check the M-Pesa number that will pay.';return}
   const ph=nine(v);E.btn.disabled=true;E.ss.className='ss';E.ss.textContent='Sending the M-Pesa prompt to your phone…';
   const r=await call({a:'pay',p:ph,m:m?nine(m):''},30000);
@@ -2535,7 +2555,7 @@ function msg(code,m,r){
 function numberScreen(err){
   box().innerHTML=(NEWV?'<p class="ap"><b>Already paid?</b> Enter your number to open the app</p>':'<p>Enter your phone number to open the app</p>')+'<input id="gp" type="tel" inputmode="numeric" placeholder="07XX XXX XXX" autocomplete="tel"><button class="b" id="gn">Open</button><div class="er" id="ge">'+(err||'')+'</div>';
   const go=async()=>{
-    const v=$g('#gp').value;if(!okPhone(v)){$g('#ge').textContent='Enter a valid phone number, e.g. 0712345678.';return}
+    const v=$g('#gp').value;if(!okPhone(v)){$g('#ge').textContent='Enter a valid phone number, e.g. 712,345,678.';return}
     const ph=nine(v);$g('#gn').disabled=true;$g('#ge').textContent='Checking…';
     const r=await call({a:'login',p:ph,d:devId(ph)});
     $g('#gn').disabled=false;
