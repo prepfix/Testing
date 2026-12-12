@@ -1134,8 +1134,8 @@ function qfixSync(){let q=document.getElementById('qfix');if(!q){document.body.i
  if(side){q.style.left=nv.offsetWidth+'px';q.style.bottom=(ft?ft.offsetHeight:0)+'px'}else{q.style.left='0';q.style.bottom=Math.max(0,innerHeight-nv.getBoundingClientRect().top)+'px'}
  document.documentElement.style.setProperty('--qh',q.offsetHeight+'px');if(v)v.classList.add('hq')}
 addEventListener('resize',()=>{try{qfixSync()}catch(e){}});
-function fabSync(){try{qfixSync()}catch(e){}let f=document.getElementById('fab');if(!f){document.body.insertAdjacentHTML('beforeend','<button id="fab" aria-label="Quick record" title="Quick record" onclick="openQ()">+</button>');f=document.getElementById('fab')}f.style.display=S.f||LOCKED?'none':''}
-function openQ(k){S.y=scrollY;S.f={quick:1,k:k||'exp'};go();scrollTo(0,0);setTimeout(()=>{const e=document.getElementById('q_amt');if(e)e.focus()},60)}
+function fabSync(){try{qfixSync()}catch(e){}let f=document.getElementById('fab');if(!f){document.body.insertAdjacentHTML('beforeend','<button id="fab" aria-label="Add records" title="Add records" onclick="openQ()">+</button>');f=document.getElementById('fab')}f.style.display=S.f||LOCKED?'none':''}
+function openQ(k){openSheet(k)}
 function qKeep(){const a=document.getElementById('q_amt'),c=document.getElementById('q_acc');if(a)S.f.amt=a.value;if(c&&c.value!=='__new')S.f.acc=c.value;S.f.nm=''}
 function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a,b)=>String(b.date||'').localeCompare(a.date||'')),seen=new Set(),ch=[];
  A.forEach(r=>{const nm=((X?r.src:r.item)||'').trim();if(nm&&!seen.has(nm.toLowerCase())&&ch.length<8){seen.add(nm.toLowerCase());ch.push(nm)}});
@@ -1146,7 +1146,7 @@ function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a
  <div class="chips">${ch.map(c=>`<button type="button" class="chip" onclick="document.getElementById('q_nm').value=this.textContent">${esc(c)}</button>`).join('')}</div>
  ${D.acc.length?`<label for="q_acc">${X?'Into which account?':'Paid from which account?'}</label>${accSel('q_acc',f.acc!==undefined?f.acc:lastAcc(f.k))}`:''}
  <div class="r" style="margin-top:12px"><button class="b" onclick="quickSave()">Save</button><button class="s" onclick="closeF()">Cancel</button></div>
- <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><button type="button" class="s" style="width:100%;margin-top:10px" onclick="openSheet()">📋 Add many in a sheet (income, spending, debts)</button><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
+ <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
 function qVals(){const a=n((document.getElementById('q_amt')||{}).value),nm=((document.getElementById('q_nm')||{}).value||'').trim(),e=document.getElementById('q_acc');let ac=e?e.value:'';if(ac==='__new')ac='';return{a,nm,ac}}
 function qFull(){const f=S.f,v=qVals(),X=f.k==='inc';S.f=null;openF(f.k,null,{amt:v.a||'',[X?'src':'item']:v.nm,acc:v.ac})}
 async function quickSave(){const f=S.f,X=f.k==='inc',v=qVals();
@@ -1444,34 +1444,45 @@ function fieldList(t,val,id,pre,P){
 }
 
 function bDef(t,fixk){return{date:today(),rec:'y',kind:t==='acc'?'mpesa':(fixk||'owe'),start:curMo(),acc:lastAcc(t),fpm:addM(curMo(),1),tu:'m',rf:'m',mkb:'y'}}
-const SHC=[['inc','Income'],['exp','Expense'],['owed','Debt: I lent'],['owe','Debt: I owe']];
-function openSheet(){S.y=scrollY;const d=today();S.f={sheet:1,rows:[0,1,2,3,4].map(()=>({c:'exp',date:d}))};go();scrollTo(0,0)}
-function syncSheet(){const f=S.f;f.rows=f.rows.map((_,i)=>{const o={};['c','item','amt','paid','date','acc'].forEach(k=>{const e=document.getElementById('sh'+i+'_'+k);o[k]=e?e.value:''});return o})}
-function shAdd(){syncSheet();const R=S.f.rows,L=R[R.length-1]||{};R.push({c:L.c||'exp',date:L.date||today(),acc:L.acc||''});go();scrollTo(0,document.body.scrollHeight)}
+const SHC=[['acc','Account'],['ast','Asset'],['inc','Income'],['exp','Spent'],['bill','Bills'],['goal','Goals'],['owe','Debt (I owe)'],['owed','Debt (I lend)']];
+const SHNO={acc:['paid','acc'],ast:['paid','acc'],bill:['paid'],inc:[],exp:[],goal:[],owe:[],owed:[]};
+function openSheet(k){S.y=scrollY;const d=today(),c=k==='inc'?'inc':'exp';S.f={sheet:1,rows:[0,1,2,3,4,5,6,7].map(()=>({c,date:d}))};go();scrollTo(0,0)}
+function syncSheet(){const f=S.f;f.rows=f.rows.map((_,i)=>{const o={};['c','item','amt','paid','date','acc'].forEach(k=>{const e=document.getElementById('sh'+i+'_'+k);o[k]=e?e.value:(f.rows[i][k]||'')});return o})}
+const SHLOAN=['exp','bill','owed'];
+function shChg(){syncSheet();S.f.rows.forEach(r=>{(SHNO[r.c||'exp']||[]).forEach(k=>{r[k]=''});if(String(r.acc||'').startsWith('L:')&&!SHLOAN.includes(r.c))r.acc=''});go()}
+function shAdd(){syncSheet();const R=S.f.rows,L=R[R.length-1]||{};R.push({c:L.c||'exp',date:L.date||today(),acc:L.acc||''});go();setTimeout(()=>{const w=document.getElementById('shwrap');if(w)w.scrollTop=w.scrollHeight},30)}
 async function shDel(i){syncSheet();const r=S.f.rows[i];if((r.item||r.amt)&&!await uiConfirm('Remove row '+(i+1)+'?'))return;S.f.rows.splice(i,1);if(!S.f.rows.length)S.f.rows.push({c:'exp',date:today()});go()}
 function sheetView(){
  const f=S.f,inp='style="min-width:0;width:100%;padding:8px 6px;font-size:15px"';
- const acc=v=>'<select id="@" '+inp+'><option value="">Not linked</option>'+D.acc.map(a=>'<option value="'+a.id+'"'+(a.id===v?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>';
- const rows=f.rows.map((r,i)=>`<tr><td style="text-align:center;color:var(--mu)">${i+1}</td>
-  <td><select id="sh${i}_c" ${inp}>${SHC.map(x=>`<option value="${x[0]}"${r.c===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></td>
+ const lns=D.debt.filter(d=>d.kind==='owe');
+ const rows=f.rows.map((r,i)=>{const no=SHNO[r.c||'exp']||[],dis=k=>no.includes(k)?' disabled tabindex="-1" placeholder="—" style="min-width:0;width:100%;padding:8px 6px;font-size:15px;opacity:.4;background:var(--sf);cursor:not-allowed;pointer-events:none"':' '+inp,canL=SHLOAN.includes(r.c||'exp');
+  return `<tr><td style="text-align:center;color:var(--mu)">${i+1}</td>
+  <td><select id="sh${i}_c" ${inp} onchange="shChg()">${SHC.map(x=>`<option value="${x[0]}"${(r.c||'exp')===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></td>
   <td><input id="sh${i}_item" ${inp} value="${esc(r.item||'')}" autocomplete="off"></td>
   <td><input id="sh${i}_amt" type="number" inputmode="decimal" step="any" ${inp} value="${esc(r.amt||'')}"></td>
-  <td><input id="sh${i}_paid" type="number" inputmode="decimal" step="any" ${inp} value="${esc(r.paid||'')}"></td>
+  <td><input id="sh${i}_paid" type="number" inputmode="decimal" step="any"${dis('paid')} value="${no.includes('paid')?'':esc(r.paid||'')}"></td>
   <td><input id="sh${i}_date" type="date" ${inp} value="${esc(r.date||'')}"></td>
-  <td>${acc(r.acc||'').replace('id="@"','id="sh'+i+'_acc"')}</td>
-  <td><button type="button" class="s" style="padding:6px 10px;color:var(--rd)" aria-label="Remove row ${i+1}" onclick="shDel(${i})">✕</button></td></tr>`).join('');
- return `<h2>Add many in a sheet</h2><p class="mu">One row for each record. Slide the sheet sideways to see all columns. <b>Partial</b> is the part already paid or received (leave empty if all).</p>
- <div class="c" style="padding:8px"><div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:separate;border-spacing:0 6px;min-width:780px;width:100%;table-layout:fixed">
- <colgroup><col style="width:34px"><col style="width:132px"><col style="width:120px"><col style="width:96px"><col style="width:96px"><col style="width:140px"><col style="width:130px"><col style="width:48px"></colgroup>
- <thead><tr style="text-align:left;font-size:13px"><th>#</th><th>Category</th><th>Item</th><th>Amount</th><th>Partial</th><th>Date</th><th>Account</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
- <button class="s" onclick="shAdd()">+ Row</button><div class="r" style="margin-top:10px"><button class="b" onclick="saveSheet()">Save all</button><button class="s" onclick="closeF()">Cancel</button></div>
- <p class="mu">Empty rows are skipped. For debts, Item is the person's name, and Partial is what has already been paid back. ${D.acc.length?'':'Add your accounts first (Accounts tab) to pick them here.'}</p>`}
+  <td><select id="sh${i}_acc"${dis('acc')}><option value="">Not linked</option>${D.acc.length?`<optgroup label="My accounts">${D.acc.map(a=>`<option value="${a.id}"${a.id===r.acc?' selected':''}>${esc(a.name)}</option>`).join('')}</optgroup>`:''}${canL&&lns.length?`<optgroup label="Money I borrowed">${lns.map(d=>`<option value="L:${d.id}"${'L:'+d.id===r.acc?' selected':''}>${esc(d.person||'Loan')} · ${fmt(dGot(d))}</option>`).join('')}</optgroup>`:''}</select></td>
+  <td><button type="button" class="s" style="padding:6px 10px;color:var(--rd)" aria-label="Remove row ${i+1}" onclick="shDel(${i})">✕</button></td></tr>`}).join('');
+ return `<h2>Add records</h2><p class="mu" style="margin:0 0 8px">One row for each record. Scroll up, down and sideways. Greyed boxes cannot be used for that category. In Account / paid from, choose one of your accounts or money you borrowed.</p>
+ <div class="c" style="padding:6px"><div id="shwrap" style="overflow:auto;-webkit-overflow-scrolling:touch;max-height:58vh"><table style="border-collapse:separate;border-spacing:0 6px;min-width:830px;width:100%;table-layout:fixed">
+ <colgroup><col style="width:34px"><col style="width:140px"><col style="width:120px"><col style="width:100px"><col style="width:96px"><col style="width:140px"><col style="width:160px"><col style="width:48px"></colgroup>
+ <thead><tr style="text-align:left;font-size:13px"><th style="position:sticky;top:0;background:var(--card);z-index:2">#</th><th style="position:sticky;top:0;background:var(--card);z-index:2">Category</th><th style="position:sticky;top:0;background:var(--card);z-index:2">Item</th><th style="position:sticky;top:0;background:var(--card);z-index:2">Amount</th><th style="position:sticky;top:0;background:var(--card);z-index:2">Partial</th><th style="position:sticky;top:0;background:var(--card);z-index:2">Date</th><th style="position:sticky;top:0;background:var(--card);z-index:2">Account / paid from</th><th style="position:sticky;top:0;background:var(--card);z-index:2"></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+ <div class="r" style="margin-top:10px"><button class="s" onclick="shAdd()">+ Row</button><button class="b" onclick="saveSheet()">Save all</button><button class="s" onclick="closeF()">Cancel</button></div>
+ <p class="mu">Empty rows are skipped. <b>Partial</b> means: income received so far, amount paid so far, amount already paid back on a debt, or for a goal, what you have already saved. <b>Item</b> is the name (for debts, the person). For an account it is the money in it, for an asset what it is worth, for a bill the Date gives the due day, for a goal the Date is the target date. ${D.acc.length?'':'Add your accounts first to pick them here.'}</p>`}
 async function saveSheet(){
  syncSheet();const snap=JSON.stringify(D),saved=[];
  for(let i=0;i<S.f.rows.length;i++){const r=S.f.rows[i];if(!String(r.item||'').trim()&&!n(r.amt))continue;
-  const c=r.c||'exp',t=c==='inc'?'inc':c==='exp'?'exp':'debt',kind=t==='debt'?c:'',pre=t==='debt'?{kind}:{},
-   o=Object.assign({},bDef(t,kind),{date:r.date||today(),amt:r.amt===''?'':n(r.amt),acc:r.acc||'',paid:r.paid===''||r.paid==null?'':n(r.paid),note:''});
-  if(t==='inc')o.src=String(r.item||'').trim();else if(t==='exp'){o.item=String(r.item||'').trim();o.cat='';o.loan='';o.bill='';o.plan=''}else{o.person=String(r.item||'').trim();o.kind=kind;o.itype='none';o.loan=''}
+  const c=r.c||'exp',t=c==='owe'||c==='owed'?'debt':c,kind=t==='debt'?c:'',pre=t==='debt'?{kind}:{},nm=String(r.item||'').trim(),dt=r.date||today(),
+   o=Object.assign({},bDef(t,kind),{date:dt,amt:r.amt===''?'':n(r.amt),acc:String(r.acc||'').startsWith('L:')?'':(r.acc||''),paid:r.paid===''||r.paid==null?'':n(r.paid),note:''});
+  if(t==='inc')o.src=nm;
+  else if(t==='exp'){o.item=nm;o.cat='';o.loan='';o.bill='';o.plan=''}
+  else if(t==='debt'){o.person=nm;o.kind=kind;o.itype='none';o.loan=''}
+  else if(t==='acc'){o.name=nm;o.kind=guessKind(nm);o.acc='';delete o.paid}
+  else if(t==='ast'){o.item=nm;o.acc='';delete o.paid}
+  else if(t==='bill'){o.item=nm;o.loan='';o.day=n(dt.slice(8,10));o.start=dt.slice(0,7);o.end='';delete o.paid}
+  else if(t==='goal'){o.item=nm;o.have=r.paid===''?0:n(r.paid);o.date=dt>today()?dt:'';delete o.paid}
+  if(String(r.acc||'').startsWith('L:')&&SHLOAN.includes(c))o.loan=r.acc.slice(2);
   const o2={};FD[t].forEach(([k])=>{if(k in o)o2[k]=o[k]});
   const rec=await buildRec(t,o2,null,pre,'Row '+(i+1)+': ');
   if(!rec){D=JSON.parse(snap);return}
@@ -1723,11 +1734,21 @@ function more(){
  <h2>Backup &amp; restore</h2><div class="c"><p class="mu">Save a backup file weekly and keep it safe.</p>
  <button class="b" onclick="backup()">Save backup (keeps everything)</button>
  <button class="s" onclick="csv()">Send records to Excel</button>
+ <p class="mu" style="margin:14px 0 6px">Want to start fresh? Save a backup first, then delete everything.</p><button class="s dl" onclick="clearAll()">🗑 Delete all records</button>
  <label>Restore from a saved backup file</label><input type="file" accept=".json,application/json" onchange="restore(this)">
  <p class="mu">Restoring replaces the records on this phone.</p></div>`;
 }
 const ESS={acc:['name','kind','amt'],ast:['item','amt'],bill:['item','amt','acc','loan'],tr:['from','to','amt','goal','date'],goal:['item','amt','acc','date'],inc:['src','amt','paid','acc'],exp:['item','cat','amt','paid','acc','loan'],bud:['item','amt','date','acc'],xin:['item','amt','rec'],debt:['kind','person','phone','amt','date','itype','ifix','irate','iper','tn','tu','fpm','due','ip','acc','mkb','bacc','pday','loan']};
 function wrapF(t,L,extra,key){const a=L.filter(x=>ESS[t].includes(x.k)).map(x=>x.h).join(''),b=L.filter(x=>!ESS[t].includes(x.k)).map(x=>x.h).join('');return a+`<details class="fold sub"${fk(key||'more-'+t)}><summary>${({bud:'Note (optional)',xin:'Date (optional)',bill:'Due day, months, note (optional)',acc:'Date and note (optional)',ast:'Date and note (optional)',tr:'Note (optional)',goal:'Already saved, note (optional)',exp:'Date, bill or plan, balance, note (optional)'})[t]||'Date (optional), balance, note'}</summary><div style="padding:0 4px 8px">${b}${extra}</div></details>`}
+async function clearAll(){
+ const cnt=TB.reduce((a,t)=>a+D[t].length,0);
+ if(!cnt){uiAlert('There are no records to delete.');return}
+ const on=gget('on')==='1';
+ if(!await uiConfirm('Delete all '+cnt+' records? This removes income, spending, accounts, assets, bills, goals, plans, transfers and debts. It cannot be undone.\n\nTip: tap Save backup first if you may want them back.'+(on?'\n\nEmail backup is ON: your email backup will be emptied too.':''),{title:'Delete all records',ok:'Continue',danger:true}))return;
+ const v=await uiPrompt('Type DELETE to confirm.','',{title:'Are you sure?',ph:'DELETE',ok:'Delete all'});
+ if(v==null)return;
+ if(v.trim().toUpperCase()!=='DELETE'){uiAlert('Nothing was deleted. You need to type DELETE.');return}
+ TB.forEach(t=>{D[t]=[]});delete D.ids;S.who='';S.m='';S.f=null;save();go();scrollTo(0,0);toast('All records deleted')}
 function backup(){D.lastBackup=Date.now();save();dl('Money Toolkit backup '+fDay(today())+'.json',JSON.stringify(D,null,2),'application/json');go()}
 function homeTop(){return syncBanner()+homeTop0()}
 function homeTop0(){const has=TB.some(t=>D[t].length),old=D.lastBackup?(Date.now()-D.lastBackup)/864e5:999;
@@ -2112,7 +2133,7 @@ const GUIDE=[
 <h4>2.1 Sign in</h4><p>Open the app and type your registered phone number. The first time, you need internet so the app can check your number. After that it works offline. Connect to the internet at least once every 7 days so the app can confirm your subscription.</p>
 <h4>2.2 Add your accounts</h4><p>Open <b>Accounts</b> and add every place you keep money: M-Pesa, bank, SACCO or chama, savings, cash at home. For each one, type how much is in it today. This is the starting point for every balance.</p>
 <h4>2.3 Add your monthly bills</h4><p>Open <b>Bills</b> and add what you pay every month: rent, electricity, water, school fees, internet. Choose the account that pays each one and the day it is due.</p>
-<h4>2.4 Record money in and out</h4><p>When money comes in, record it in <b>Income</b> (Money In). When you spend, record it in <b>Spent</b> (Money Out). Or tap the round <b>+</b> button for a quick record.</p>
+<h4>2.4 Record money in and out</h4><p>When money comes in, record it in <b>Income</b> (Money In). When you spend, record it in <b>Spent</b> (Money Out). Or tap the round <b>+</b> button to add many records in a sheet.</p>
 <h4>2.5 Put the app on your Home Screen</h4><p>Installing opens once your subscription is paid. Right after paying, tap <b>📲 Install app</b>. You can also tap it on Home or in <b>Reports → Help &amp; contact</b>.</p><ul><li><b>Android</b>: tap <b>Install app</b>, then <b>Install</b>. Or use the Chrome menu (⋮) → <b>Install app</b>.</li><li><b>iPhone</b>: in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>.</li></ul><p>It then opens like any other app, called <b>Money Toolkit</b>.</p>`],
 ['The Home screen',`
 <p>Home answers the questions people ask most. Each one is a heading with its total. Tap it to see the details, or use <b>Open all</b> / <b>Close all</b>.</p>
@@ -2137,7 +2158,7 @@ const GUIDE=[
 <h4>6.2 Paying a bill or a plan item</h4><p>If the spending pays a bill or something in your Plan, choose it. The bill or plan item is then marked as paid by that amount.</p>
 <h4>6.3 Bought on credit</h4><p>If you paid only part, type the full amount and the <b>amount paid</b>. The rest is kept as <b>credit</b> you still owe, with the date you plan to pay.</p>
 <h4>6.4 Low balance warning</h4><p>If a payment would take an account below zero, the app tells you before saving, so you can choose another account or correct the balance.</p>
-<h4>6.5 Quick record (+)</h4><p>The round <b>+</b> button records money in or out in seconds: type the amount, tap a name you used before, pick the account, Save.</p>`],
+<h4>6.5 Add records sheet (+)</h4><p>The round <b>+</b> button opens a sheet. Each row is one record: choose the category (Account, Asset, Income, Spent, Bills, Goals, Debt I owe, Debt I lend), then type the item, amount, partial amount, date and account. Scroll to see more rows and columns, then tap Save all.</p>`],
 ['Bills and arrears',`
 <h4>7.1 Add a bill</h4><p>Type the bill name, the amount every month, the account that pays it, the due day (for example 5), the first month and, if it ends, the last month.</p>
 <h4>7.2 Paying a bill</h4><p>On the bill, tap <b>Paid all</b> when you pay the full amount from its account. If you paid part, or from another account, tap <b>Paid part / other account</b>.</p>
@@ -2233,7 +2254,7 @@ const TSLIDES=[
  ['🏦','Accounts','Open <b>Accounts</b> and add where your money is: M-Pesa, bank, SACCO, cash. When you record money in or out, pick the account, and the app shows what is left in each.'],
  ['🧾','Bills and Plan','<b>Bills</b> are monthly (rent, electricity, fees) and say which account pays. Unpaid bills move to next month as <b>arrears</b>. <b>Plan</b> is for things you will do at a set time; unfinished ones are carried forward.'],
  ['🤝','Debts','Open <b>Debts</b> to write down <b>who you owe</b> and <b>who owes you</b>. Add part payments as they come.'],
- ['➕','Quick record','Tap the round <b>+</b> button at any time to record money in or out in seconds: type the amount, tap what it was for, pick the account, Save.'],
+ ['➕','Add records sheet','Tap the round <b>+</b> button at any time to open the sheet. Add as many rows as you like: income, spending, bills, goals, accounts, assets and debts. Then tap Save all.'],
  ['🔒','Keep it','<b>Home</b> shows your balance. In <b>Reports</b> you can save a backup, lock the app and turn on email backup so your records are safe. Tap <b>?</b> at the top any time for the <b>full guide</b>.']];
 function showTour(i){
  i=i||0;let t=document.getElementById('tour');if(!t){t=document.createElement('div');t.id='tour';document.body.appendChild(t)}
