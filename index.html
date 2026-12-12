@@ -35,7 +35,7 @@
 button,input,select,textarea{font-family:inherit}
 body{margin:0;background:radial-gradient(900px 420px at 85% -80px,rgba(28,182,124,.14),transparent 70%),var(--bg);background-attachment:fixed;color:var(--tx);font:15px/1.5 var(--fb);font-feature-settings:"tnum" 1,"lnum" 1;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 calc(138px + env(safe-area-inset-bottom,0))}
 b,strong{font-weight:700}
-header{position:sticky;top:0;z-index:70;display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff;background:linear-gradient(120deg,#052f20 0%,#0a6b48 55%,#12a06c 100%);border-bottom:0;box-shadow:0 10px 30px -12px rgba(0,0,0,.5);position:sticky}
+header{position:sticky;top:0;z-index:70;display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff;background:linear-gradient(120deg,#052f20 0%,#08573a 55%,#0a6b48 100%);border-bottom:0;box-shadow:0 10px 30px -12px rgba(0,0,0,.5);position:sticky}
 header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f5b82e,#ffe08a,#f5b82e)}
 header h1{margin:0;font:700 18px/1.15 var(--fh);letter-spacing:1.6px}
 .lg{width:54px;height:54px;flex:0 0 54px;border-radius:50%;object-fit:contain;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 18px rgba(255,208,0,.55);animation:softGlow 3.5s ease-in-out infinite alternate}
@@ -391,14 +391,23 @@ html.hc main *{border-color:var(--ln)}
 </style>
 <script>
 var MT_DK='mt_display';
-function mtDGet(){try{return Object.assign({s:0,e:0,h:0},JSON.parse(localStorage.getItem(MT_DK)||'{}'))}catch(x){return{s:0,e:0,h:0}}}
-function mtDApply(d){var c=document.documentElement.classList;['fs1','fs2','fs3','ez','hc'].forEach(function(k){c.remove(k)});if(d.s)c.add('fs'+d.s);if(d.e)c.add('ez');if(d.h)c.add('hc')}
+function mtDGet(){try{return Object.assign({s:0,e:0,h:0,t:0},JSON.parse(localStorage.getItem(MT_DK)||'{}'))}catch(x){return{s:0,e:0,h:0,t:0}}}
+function mtDApply(d){var c=document.documentElement.classList;['fs1','fs2','fs3','ez','hc'].forEach(function(k){c.remove(k)});if(d.s)c.add('fs'+d.s);if(d.e)c.add('ez');if(d.h)c.add('hc');c.toggle('wa',!!d.t);mtTheme(!!d.t)}
+/* Dark chosen: switch off the light-phone styles and switch on the dark-phone ones */
+function mtTheme(dark){
+ function walk(list){[].forEach.call(list||[],function(r){
+  if(r.media&&r.cssRules){var o=r._om||(r._om=r.media.mediaText);if(o.indexOf('prefers-color-scheme')>=0)r.media.mediaText=dark?(o.indexOf('light')>=0?'not all':'all'):o}
+  if(r.cssRules)walk(r.cssRules)})}
+ [].forEach.call(document.styleSheets,function(sh){try{walk(sh.cssRules)}catch(e){}});
+ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?'#0b1014':'#0b5d3f'}
 mtDApply(mtDGet());
+addEventListener('load',function(){mtTheme(!!mtDGet().t)});
 function mtDisp(){
  var d=mtDGet(),b=document.getElementById('mtDispBox');if(b)b.remove();
  b=document.createElement('div');b.id='mtDispBox';
  function row(k,opts){return opts.map(function(o){return '<button type="button" data-k="'+k+'" data-v="'+o[0]+'" class="'+(d[k]==o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')}
  b.innerHTML='<div class="p" role="dialog" aria-label="Display settings"><h3>Display settings</h3><div style="font-size:13px;opacity:.8">Saved on this phone. Change any time.</div>'
+ +'<div class="l">Theme</div><div class="g">'+row('t',[[0,'Same as phone'],[1,'Dark']])+'</div>'
  +'<div class="l">Text size</div><div class="g">'+row('s',[[0,'Normal'],[1,'Large'],[2,'Extra large'],[3,'Huge']])+'</div>'
  +'<div class="l">Easy-read font (Inter)</div><div class="g">'+row('e',[[0,'Off'],[1,'On']])+'</div>'
  +'<div class="l">High contrast</div><div class="g">'+row('h',[[0,'Off'],[1,'On']])+'</div>'
@@ -514,6 +523,24 @@ select[data-mo]{display:none!important}
 .mps button[aria-pressed="true"]{background:var(--ac2);border-color:var(--ac2);color:#fff}
 .mps button.now{border:2px solid var(--gd)}
 .mps .mpw{width:100%;margin-top:10px}
+</style>
+<style>/* Dark theme in the WhatsApp style */
+html.wa:not(.hc){--bg:#0b1014;--bg2:#0b1014;--card:#161d22;--tx:#f1f3f4;--mu:#8d979d;--ac:#21c063;--ac2:#14874a;--ln:#232b30;--sf:#23282d;--bd:#2c353b;--rd:#ff8f80;--gn:#4fd69b;--gd:#21c063;--am:#ffc94d;--navy1:#161d22;--navy2:#1d262c;--sh:none;color-scheme:dark}
+html.wa:not(.hc) body{background:#0b1014!important}
+html.wa:not(.hc) footer,html.wa:not(.hc) footer .ftb{background:#0b1014!important}
+html.wa:not(.hc) header{background:#0b1014;box-shadow:none;border-bottom:1px solid #232b30}
+html.wa:not(.hc) header:after{display:none}
+html.wa:not(.hc) header small{color:#8d979d}
+html.wa:not(.hc) header .hq{border-color:#2c353b;background:#23282d;color:#f1f3f4}
+html.wa:not(.hc) nav{background:#0b1014}
+html.wa:not(.hc) nav button{background:transparent;border-color:transparent;box-shadow:none;color:#f1f3f4}
+html.wa:not(.hc) nav button svg{color:#f1f3f4}
+html.wa:not(.hc) nav button.on{background:#23282d}
+html.wa:not(.hc) nav button.on svg{color:#21c063}
+html.wa:not(.hc) nav button.on::after{display:none}
+/* readable writing: deeper green behind white, dark writing on the gold total card */
+html:not(.hc) :is(button.b,.gup,.g button.on,.cd.on,#mtDispBox button.on,#mtDispBox .done),html:not(.hc) nav button.on:not(html.wa *){background:#0f7a43!important;color:#fff!important}
+html .tot .mu{color:#3d3000!important}
 </style>
 </head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
