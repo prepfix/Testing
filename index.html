@@ -772,10 +772,12 @@ async function startBal(a){
  if(!await uiConfirm('From '+dShow(dt)+', "'+a.name+'" starts with '+fmt(amt)+'. The app then adds the money in and out recorded after that day.\n\nThat makes it '+fmt(nb)+' today.'+(skipped?'\n\n'+skipped+' record'+(skipped===1?'':'s')+' before that day will still show in your lists but will not change this balance.':'')))return;
  a.amt=amt;a.date=dt;a.unk=0;save();go();toast('"'+a.name+'" now starts with '+fmt(amt)+' on '+dShow(dt))}
 async function newAccQuick(el){const v0=el.value,q=v0.slice(0,4)==='__q:';if(v0!=='__new'&&!q)return;let a;
- if(q){a=ensureAcc(v0.slice(4))}
+ if(q){const kd=v0.slice(4);if(kd==='loan')a=ensureAcc(kd);else{const qd=QSRC.find(x=>x[0]===kd)||QSRC[0],nm=((await uiPrompt('Name of this '+qd[2]+' account (e.g. '+(kd==='bank'?'Equity Bank, KCB':kd==='mpesa'?'M-Pesa Personal, M-Pesa Business':'Cash at home, Cash in the shop')+')',qd[2]))||'').trim();if(!nm){el.value='';return}
+   a=D.acc.find(x=>x.kind===kd&&(x.name||'').toLowerCase()===nm.toLowerCase());if(!a){a={id:uid(),name:nm,kind:kd,amt:0,date:today(),note:'',unk:1};D.acc.push(a)}}}
  else{const nm=(await uiPrompt('Name of the new account (e.g. M-Pesa, Equity Bank, Stima SACCO, Cash at home):','')||'').trim();if(!nm){el.value='';return}
   const ob=await uiPrompt('How much money is in "'+nm+'" today?\n\nNot sure? Leave it empty. The app will just count what you pay from it.','');if(ob==null){el.value='';return}
-  a={id:uid(),name:nm,kind:guessKind(nm),amt:n(ob),date:today(),note:'',unk:String(ob).trim()===''?1:0};D.acc.push(a)}
+  const gk=guessKind(nm),kd=await choose('What kind of account is "'+nm+'"?','',[...AK.filter(x=>x[0]!=='loan').map(x=>[x[0],x[1],x[0]===gk?'b':'o']),['Cancel',null]]);if(!kd){el.value='';return}
+  a={id:uid(),name:nm,kind:kd,amt:n(ob),date:today(),note:'',unk:String(ob).trim()===''?1:0};D.acc.push(a)}
  save();
  document.querySelectorAll('select[data-acc]').forEach(s=>{const keep=s===el?a.id:(String(s.value).slice(0,2)==='__'?'':s.value);s.innerHTML=accOpts(keep,+s.dataset.x||0);s.value=keep})}
 /* ---- bills: amount every month; what is not paid is carried forward (arrears) ---- */
@@ -800,6 +802,7 @@ function migrate(){let ch=false;D.bud.slice().forEach(b=>{if(b.rec==='y'){const 
  D.bud=D.bud.filter(x=>x.id!==b.id);ch=true}});if(ch)save();return ch}
 
 /* ---------- Accounts screen ---------- */
+const ACCNAME={mpesa:'Name of this M-Pesa / mobile money account (e.g. M-Pesa Personal, M-Pesa Business, Airtel Money)',bank:'Name of the bank and account (e.g. Equity Bank, KCB Savings, Co-op Bank)',sacco:'Name of the SACCO or chama (e.g. Stima SACCO, Family chama)',save:'Name of the savings or investment (e.g. M-Shwari, Money market fund)',fixed:'Name of the fixed account (e.g. Equity fixed 12 months)',cash:'Name (e.g. Cash at home, Cash in the shop)',loan:'Name of the loan money (e.g. Fuliza, KCB loan)',other:'Account name'};
 const MON12=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const addMd=(iso,k)=>{const d=new Date((iso||today())+'T00:00:00');d.setMonth(d.getMonth()+k);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const hasDiv=a=>(a.kind==='sacco'||a.kind==='save'||a.kind==='fixed')&&n(a.rate)>0;
@@ -1392,7 +1395,7 @@ exp:[['date','Date','date'],['item','Item','text'],['cat','What kind of spending
 bud:[['item','What do you plan to do or buy?','text'],['amt','Money needed','number'],['date','When do you need the money?','date'],['acc','Which account will pay? (optional)','acc'],['note','Note','text']],
 goal:[['item','What are you saving for? (e.g. Emergency fund, School fees, Business capital)','text'],['amt','Target amount','number'],['acc','Where is this money kept? (SACCO, savings or bank account)','acc'],['date','Target date (optional)','date'],['have','Already saved for it before today','number'],['note','Note','text']],
 bill:[['item','Bill name (e.g. Rent, Electricity, Water, School fees, Internet)','text'],['amt','Amount every month','number'],['acc','Which account pays this bill?','acc'],['loan','Or pay it with money I borrowed (choose who I borrowed it from; this replaces the account above)','loansel'],['day','Due day of the month (e.g. 5)','number'],['start','First month','month'],['end','Last month (leave empty if it continues)','month'],['note','Note','text']],
-acc:[['name','Account name (e.g. M-Pesa, Equity Bank, Stima SACCO, Cash at home)','text'],['kind','Type of account','akind'],['amt','Money in it on the date below (leave empty if you do not know)','number'],['date','Date of that amount','date'],['rate','Dividend or interest percentage per year (optional)','number'],['pmo','Month the dividend is paid','dmon'],['term','How many months is the money fixed for?','number'],['note','Note','text']],
+acc:[['kind','What kind of account is it?','akind'],['name','Account name (e.g. M-Pesa, Equity Bank, Stima SACCO, Cash at home)','text'],['amt','Money in it on the date below (leave empty if you do not know)','number'],['date','Date of that amount','date'],['rate','Dividend or interest percentage per year (optional)','number'],['pmo','Month the dividend is paid','dmon'],['term','How many months is the money fixed for?','number'],['note','Note','text']],
 ast:[['item','What is it? (land, plot, car, livestock, shares, machine…)','text'],['amt','What it is worth today','number'],['date','Date valued','date'],['note','Note','text']],
 tr:[['from','Move money from (an account, money I borrowed, or outside, e.g. income)','accxl'],['to','Move money to','accx'],['amt','Amount moved','number'],['goal','Is this for a savings goal?','goalsel'],['date','Date','date'],['note','Note (e.g. Saved to SACCO, Withdrew cash)','text']],
 xin:[['date','Starting date','date'],['item','Source (who/what will pay)','text'],['amt','Expected amount','number'],['rec','Repeats every month?','yn']],
@@ -1608,7 +1611,7 @@ function formView(){
 function srcLists(t){return (t==='exp'?catDL():'')+(t==='inc'?`<datalist id="incomeSources">${[...new Set(D.inc.map(x=>x.src).concat(D.xin.map(x=>x.item)).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'')}
 function fieldList(t,val,id,pre,P){
  return FD[t].map(([k,l0,ty])=>{
-  const v=val(k),f=P+k;let h;const l=(t==='acc'&&k==='date'&&val('kind')==='fixed')?'Date the money was put in the fixed account':(t==='acc'&&k==='rate'&&val('kind')==='fixed')?'Dividend percentage per year (%)':(t==='debt'&&k==='irate'&&val('itype')==='red')?'Interest percentage per year (%)':(t==='debt'&&k==='paid'&&val('itype')==='red')?'Paid back before today (instalments you pay in Bills are added by themselves)':(t==='debt'&&k==='acc')?(val('kind')==='owed'?'Where did the money come from? (the account you lent from)':'Which account did the loan money go into? (Fuliza: M-Pesa · bank loan: your bank · SACCO loan: your SACCO account). Required'):l0;
+  const v=val(k),f=P+k;let h;const l=(t==='acc'&&k==='name')?(ACCNAME[val('kind')||'mpesa']||ACCNAME.other):(t==='acc'&&k==='date'&&val('kind')==='fixed')?'Date the money was put in the fixed account':(t==='acc'&&k==='rate'&&val('kind')==='fixed')?'Dividend percentage per year (%)':(t==='debt'&&k==='irate'&&val('itype')==='red')?'Interest percentage per year (%)':(t==='debt'&&k==='paid'&&val('itype')==='red')?'Paid back before today (instalments you pay in Bills are added by themselves)':(t==='debt'&&k==='acc')?(val('kind')==='owed'?'Where did the money come from? (the account you lent from)':'Which account did the loan money go into? (Fuliza: M-Pesa · bank loan: your bank · SACCO loan: your SACCO account). Required'):l0;
   if(t==='debt'&&k==='kind'&&!id&&pre.kind)return{k,h:''};
   if(t==='debt'){const it=val('itype'),ow=val('kind')!=='owed';
    if(((k==='fee'||k==='feen')&&!ow)||(k==='ifix'&&it!=='fixed')||(k==='iper'&&it!=='rate')||(k==='irate'&&it!=='rate'&&it!=='red')||((k==='tn'||k==='tu'||k==='fpm'||k==='rf'||k==='fpd')&&it!=='red')||(k==='fpm'&&(val('rf')||'m')!=='m')||(k==='fpd'&&(val('rf')||'m')==='m')||(k==='pday'&&(val('rf')||'m')!=='m')||(k==='due'&&it==='red')||((k==='mkb'||k==='bacc'||k==='pday')&&!(it==='red'&&ow))||((k==='bacc'||k==='pday')&&val('mkb')==='n'))return{k,h:''}}
@@ -1629,7 +1632,7 @@ function fieldList(t,val,id,pre,P){
   else if(ty==='accxl')h=accSel(f,val('loan')?'L:'+val('loan'):v,5);
   else if(ty==='acci')h=accSel(f,v,4);
   else if(ty==='accs'){const lv=val('loan');h=accSel(f,lv?'L:'+lv:v,2)}
-  else if(ty==='akind')h=`<select id="${f}" onchange="kindChg()">${AK.map(([a,l])=>`<option value="${a}" ${v===a?'selected':''}>${l}</option>`).join('')}</select>`;
+  else if(ty==='akind')h=`<select id="${f}" onchange="kindChg()">${AK.map(([a,l])=>`<option value="${a}" ${v===a?'selected':''}>${l}</option>`).join('')}</select><div class="mu">You can add as many accounts of each kind as you have, each with its own name.</div>`;
   else if(ty==='loansel'){if(t==='exp'||(t==='debt'&&val('kind')!=='owed'))return{k,h:''};const L=D.debt.filter(d=>d.id!==id&&d.kind==='owe'&&(d.id===v||dGot(d)-loanUsed(d.id,id)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(d=>`<option value="${d.id}" ${v===d.id?'selected':''}>${esc(d.person||'Unknown')} · borrowed ${fmt(dPrin(d))} · ${fmt(Math.max(0,dGot(d)-loanUsed(d.id,id)))} not yet used</option>`).join('')}</select>`}
   else if(ty==='goalsel'){if(!D.goal.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.goal.map(g=>`<option value="${g.id}" ${v===g.id?'selected':''}>Yes: ${esc(g.item)} (kept in ${esc(accN(g.acc))})</option>`).join('')}</select>`}
   else if(ty==='billsel'){if(!D.bill.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.bill.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)}</option>`).join('')}</select>`}
@@ -1751,6 +1754,7 @@ async function buildRec(t,o,id,pre,pf){
  if(t==='tr'){if(!(o.amt>0)){uiAlert('Please enter the amount.');return}if(o.from===o.to){uiAlert('Choose two different accounts (from and to).');return}}
  if(!o[REQ[t]]){uiAlert('Please fill in the name/description.');return}
  if(t==='goal'&&o.have==='')o.have=0;
+ if(t==='acc'&&o.name&&D.acc.some(a=>a.id!==id&&(a.name||'').trim().toLowerCase()===o.name.trim().toLowerCase())){uiAlert('You already have an account called "'+o.name.trim()+'". Give this one a different name (for example add the bank branch or last 3 digits), so you can tell them apart.');return}
  if(t==='acc'){const dk=['sacco','save','fixed'].includes(o.kind);if(!dk){o.rate='';o.pmo='';o.term=''}else if(o.kind==='fixed'){o.pmo=''}else o.term='';if(o.kind==='fixed'&&n(o.rate)>0&&!(n(o.term)>0)){uiAlert('Please type how many months the money is fixed for.');return}if(n(o.rate)<0){uiAlert('The percentage cannot be negative.');return}}
  if(t==='acc'){if(o.amt===''){o.amt=0;if(!old||old.unk)o.unk=1}else if(n(o.amt)>0)o.unk=0}else if(!(o.amt>0)){uiAlert('Please enter the amount.');return}
  if(t==='bill'){if(!o.start)o.start=curMo();if(o.end&&o.end<o.start){uiAlert('The last month cannot be before the first month.');return}}
