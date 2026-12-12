@@ -1333,7 +1333,7 @@ function foldSettings(){
   d.innerHTML=`<summary><span class="ht">${esc(t)}</span>${st?`<b class="sst">${esc(st)}</b>`:''}</summary>`;
   h.replaceWith(d);let n=d.nextElementSibling;
   while(n&&n.tagName!=='H2'&&n.tagName!=='DETAILS'){const x=n.nextElementSibling;d.appendChild(n);n=x}})}
-function render(){if(LOCKED)return;migrate();normDebts();
+function render(){if(LOCKED)return;try{if(S.f&&S.f.sheet&&document.getElementById('shwrap'))syncSheet()}catch(e){}migrate();normDebts();
  $('#v').className=S.f?'frm':'vw';
  const NI={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',inc:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',exp:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',bud:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',debt:'<path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/>',acc:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/>',bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',more:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
  $('#nv').innerHTML=TABS.map(t=>`<button class="${S.v===t[0]?'on':''}" onclick="S.v='${t[0]}';S.f=null;go();scrollTo(0,0)"><svg viewBox="0 0 24 24" aria-hidden="true">${NI[t[0]]||''}</svg><span class="tl">${t[1]}</span><span class="ts">${({inc:'Income',exp:'Spent',bud:'Goals'})[t[0]]||t[1]}</span></button>`).join('');
@@ -1541,6 +1541,7 @@ function bDef(t,fixk){return{date:today(),rec:'y',kind:t==='acc'?'mpesa':(fixk||
 const SHC=[['acc','Account'],['ast','Asset'],['inc','Income'],['exp','Spent'],['bill','Bills'],['goal','Goals'],['owe','Debt (I owe)'],['owed','Debt (I lend)']];
 const SHNO={acc:['paid','acc'],ast:['paid','acc'],bill:['paid'],inc:[],exp:[],goal:[],owe:[],owed:[]};
 function openSheet(k){S.y=scrollY;const d=today(),c=k==='inc'?'inc':'exp';S.f={sheet:1,rows:[0,1,2,3,4,5,6,7].map(()=>({c,date:d}))};go();scrollTo(0,0)}
+document.addEventListener('input',e=>{try{const t=e.target;if(t&&/^sh\d+_/.test(t.id||'')&&S.f&&S.f.sheet)syncSheet()}catch(x){}},true);
 function syncSheet(){const f=S.f;f.rows=f.rows.map((_,i)=>{const o={};['c','item','amt','paid','date','acc'].forEach(k=>{const e=document.getElementById('sh'+i+'_'+k);o[k]=e?e.value:(f.rows[i][k]||'')});return o})}
 const SHLOAN=['exp','bill','owed'];
 function shChg(){syncSheet();S.f.rows.forEach(r=>{(SHNO[r.c||'exp']||[]).forEach(k=>{r[k]=''});if(String(r.acc||'').startsWith('L:')&&!SHLOAN.includes(r.c))r.acc=''});go()}
