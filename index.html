@@ -659,7 +659,12 @@ async function linkLoanAcc(id){const L=D.debt.filter(d=>d.kind==='owe');if(!L.le
  const pick=await choose('Who gave you this loan?','Tap the lender. Every payment made with this loan will then show under that lender in Debts.',[...L.map(d=>[(d.person||'Loan')+' · borrowed '+fmt(dPrin(d)),d.id]),['Cancel',null]]);
  if(!pick)return;const d=L.find(x=>x.id===pick);if(!d)return;
  moveLoanAcc(id,d.id);save();go();toast('Linked to the loan from '+(d.person||'someone'))}
-function loanMove(id){const d=D.debt.find(x=>x.id===id);if(!d)return;const free=Math.max(0,dGot(d)-loanUsed(d.id));openF('tr',null,{from:d.acc||'',loan:d.id,amt:free>0?free:'',note:'Loan money from '+(d.person||'loan')+' (not income)'})}
+async function loanMove(id){const d=D.debt.find(x=>x.id===id);if(!d)return;const free=Math.max(0,dGot(d)-loanUsed(d.id));let amt=free>0?free:'';
+ if(free>0){const c=await choose('How much loan money do you want to move?','Money not yet used from '+(d.person||'this loan')+': '+fmt(free),[['The whole amount ('+fmt(free)+')','all','b'],['Only a part of it','part','o'],['Cancel',null]]);if(!c)return;
+  if(c==='part'){const v=await uiPrompt('How much do you want to move? (up to '+fmt(free)+')','');if(v==null||v.trim()==='')return;const a=parseFloat(v.replace(/,/g,''));
+   if(!(a>0)){uiAlert('Please type an amount, for example 2000.');return}
+   if(a>free&&!await uiConfirm('Only '+fmt(free)+' of this loan is not yet used. You typed '+fmt(a)+'.\n\nUse '+fmt(a)+' anyway?'))return;amt=a}}
+ openF('tr',null,{from:d.acc||'',loan:d.id,amt:amt,note:'Loan money from '+(d.person||'loan')+' (not income)'})}
 function loanTime(d,l){if(!(l>0))return '';
  const q=d.itype==='red'?redPlan(d):null;
  if(q){const K=Math.min(q.N,Math.floor((n(d.paid)+0.005)/q.inst)),R=q.N-K;if(R<=0)return '';
