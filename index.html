@@ -1376,8 +1376,8 @@ function dash(){
 function home(){return dash().sum}
 function hAll(on){['q1','q2','q3','q4','q5','asst','hlth','goal'].forEach(k=>OPEN.set('home|h|'+k,!!on));go()}
 const ml=m=>m==='Undated'?m:new Date(m+'-02').toLocaleString(undefined,{month:'long',year:'numeric'});
-function recCard(t,r){const lbl=t==='inc'?['Received','Pending']:['Paid','On credit'],left=n(r.amt)-n(r.paid);
- return `<div class="c"><div class="row"><b>${esc(t==='inc'?r.src:r.item)}</b><b>${fmt(r.amt)}</b></div><div class="mu">${esc(r.date||'Undated')} ${r.cat?tag(r.cat):''} ${r.acc?tag((t==='inc'?'Into: ':'From: ')+accN(r.acc)):''} ${loanOf(r)?tag('Borrowed from '+(loanOf(r).person||'someone')):''}${r.bill?tag('Bill'):''}${r.plan?tag('Plan'):''}</div>
+function recCard(t,r,i){const lbl=t==='inc'?['Received','Pending']:['Paid','On credit'],left=n(r.amt)-n(r.paid);
+ return `<div class="c"><div class="row"><b>${i?`<span class="mu" style="margin-right:6px">${i}.</span>`:''}${esc(t==='inc'?r.src:r.item)}</b><b>${fmt(r.amt)}</b></div><div class="mu">${esc(r.date||'Undated')} ${r.cat?tag(r.cat):''} ${r.acc?tag((t==='inc'?'Into: ':'From: ')+accN(r.acc)):''} ${loanOf(r)?tag('Borrowed from '+(loanOf(r).person||'someone')):''}${r.bill?tag('Bill'):''}${r.plan?tag('Plan'):''}</div>
 <div>${lbl[0]}: <span class="${t==='inc'?'grn':''}">${fmt(r.paid)}</span>${left>0?` · ${lbl[1]}: <b class="${t==='inc'?'grn':'red'}">${fmt(left)}</b>${r.due?' · by '+esc(r.due):''}`:' · <span class="grn">Cleared ✓</span>'}</div>
 ${r.note?`<div class="mu">${esc(r.note)}</div>`:''}<div class="act">${left>0?`<button class="s" onclick="addPay('${t}','${r.id}')">+ ${t==='inc'?'Received':'Pay'}</button>`:''}<button class="s" onclick="openF('${t}','${r.id}')">Edit</button><button class="s dl" onclick="del('${t}','${r.id}')">Delete</button></div></div>`}
 function calPick(d){const y=window.scrollY;S.cd=S.cd===d?'':d;go();window.scrollTo(0,y)}
@@ -1406,9 +1406,9 @@ function calMonth(m,t,MR,cards){
   g+=`<button type="button" class="cd${d===sel?' on':''}${d===td?' td':''}" onclick="calPick('${d}')" aria-label="${esc(dShow(d))}"><span>${i}</span><em>${hi[d]?'<u class="gi"></u>':''}${he[d]?'<u class="ex"></u>':''}</em></button>`}
  let panel='';
  if(sel){
-  const sec=(T)=>{const L=onD(T,sel);if(!L.length)return '';return `<div class="mu" style="margin:8px 0 2px"><b>${T==='inc'?'Money received':'Money spent'}</b> · ${fmt(sum(L,r=>n(r.amt)))}</div><div class="dg">${L.map(r=>recCard(T,r)).join('')}</div>`};
+  const sec=(T)=>{const L=onD(T,sel);if(!L.length)return '';return `<div class="mu" style="margin:8px 0 2px"><b>${T==='inc'?'Money received':'Money spent'}</b> · ${L.length} ${L.length===1?'item':'items'} · ${fmt(sum(L,r=>n(r.amt)))}</div><div class="dg">${L.map((r,i)=>recCard(T,r,i+1)).join('')}</div>`};
   const o=t==='inc'?'exp':'inc',body=sec(t)+sec(o);
-  panel=`<div class="calday"><div class="row"><b>${esc(dShow(sel))}</b><button type="button" class="s" onclick="openF('${t}',null,{date:'${sel}'})">+ Add on this day</button></div>${body||'<p class="mu">Nothing recorded on this day.</p>'}</div>`}
+  panel=`<div class="calday"><div class="row"><b>${esc(dShow(sel))}</b><button type="button" class="s" onclick="openF('${t}',null,{date:'${sel}'})">+ Add on this day</button></div>${(onD('inc',sel).length+onD('exp',sel).length)?`<div class="mu" style="margin:4px 0"><b>${onD('inc',sel).length+onD('exp',sel).length}</b> ${(onD('inc',sel).length+onD('exp',sel).length)===1?'thing':'things'} handled this day</div>`:''}${body||'<p class="mu">Nothing recorded on this day.</p>'}</div>`}
  else panel='<p class="mu" style="margin:8px 0">Tap a day to see only that day.</p>'+monthAll(m);
  return `<div class="calwrap"><div class="calg">${g}</div><div class="mu calleg"><u class="gi"></u> money in &nbsp; <u class="ex"></u> money out</div>${panel}<details class="fold sub"${fk('calall',t,m)}><summary><span>All records this month · ${MR.length}</span></summary>${cards(MR)}</details></div>`}
 function list(t,nb){
