@@ -1813,6 +1813,11 @@ async function clearAll(){
  const cnt=TB.reduce((a,t)=>a+D[t].length,0);
  if(!cnt){uiAlert('There are no records to delete.');return}
  const on=gget('on')==='1';
+ /* Delete all needs the PIN / password or fingerprint / face / screen lock */
+ if(!lon()){
+  if(await uiConfirm('Deleting everything needs your PIN or fingerprint, but no app lock is set on this device yet.\n\nSet one up now? Afterwards, tap Delete all records again.',{title:'Set up a lock first',ok:'Set up lock'}))lockOn();
+  return}
+ if(!await verifyUser()){uiAlert('Could not confirm it is you. Nothing was deleted.');return}
  if(!await uiConfirm('Delete all '+cnt+' records? This removes income, spending, accounts, assets, bills, goals, plans, transfers and debts. It cannot be undone.\n\nTip: tap Save backup first if you may want them back.'+(on?'\n\nEmail backup is ON: your email backup will be emptied too.':''),{title:'Delete all records',ok:'Continue',danger:true}))return;
  const v=await uiPrompt('Type DELETE to confirm.','',{title:'Are you sure?',ph:'DELETE',ok:'Delete all'});
  if(v==null)return;
