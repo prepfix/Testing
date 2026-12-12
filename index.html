@@ -793,8 +793,8 @@ function planView(){const M=curM(),P=planM(),cur=P.P.filter(b=>!pCarried(b)),car
  return bar(1)+goalsBlock()+limCard()+`<h2>Plan</h2><div class="tot"><span>Plan still needs<br><span class="mu">${esc(ml(M))}${P.car?', carried items included':''}</span></span><b>${fmt(P.need)}</b></div>${gapBox()}
  <p class="mu">Things to do or buy later. Unfinished items carry forward.</p>
  <div class="r"><button class="b" onclick="openF('bud')">+ Add plan</button><button class="s" onclick="openB('bud')">+ Add several</button></div>`+
- (car.length?`<details class="fold" open${fk('pl-car')}><summary><span>Carried forward from past months · ${car.length}</span><b class="red">${fmt(sum(car,pLeft))}</b></summary><div class="dg">${car.map(b=>card(b,1)).join('')}</div></details>`:'')+
- `<details class="fold" open${fk('pl-cur')}><summary><span>${esc(ml(M))} · ${cur.length}</span><b>${fmt(sum(cur,b=>n(b.amt)))}</b></summary>${cur.length?'<div class="dg">'+cur.map(b=>card(b,1)).join('')+'</div>':'<p class="mu">Nothing planned for this month.</p>'}</details>`+
+ (car.length?`<details class="fold"${fk('pl-car')}><summary><span>Carried forward from past months · ${car.length}</span><b class="red">${fmt(sum(car,pLeft))}</b></summary><div class="dg">${car.map(b=>card(b,1)).join('')}</div></details>`:'')+
+ `<details class="fold"${fk('pl-cur')}><summary><span>${esc(ml(M))} · ${cur.length}</span><b>${fmt(sum(cur,b=>n(b.amt)))}</b></summary>${cur.length?'<div class="dg">'+cur.map(b=>card(b,1)).join('')+'</div>':'<p class="mu">Nothing planned for this month.</p>'}</details>`+
  (fut.length?`<details class="fold"${fk('pl-fut')}><summary><span>Coming months · ${fut.length}</span><b>${fmt(sum(fut,b=>n(b.amt)))}</b></summary>${grpM(fut).sort((a,b)=>a[0].localeCompare(b[0])).map(([m,L])=>`<details class="fold sub"${fk('pl-f',m)}><summary>${esc(ml(m))} · ${L.length} <span style="margin-left:auto">${fmt(sum(L,b=>n(b.amt)))}</span></summary>${L.map(b=>card(b,0)).join('')}</details>`).join('')}</details>`:'')+
  (past.length?`<details class="fold"${fk('pl-past')}><summary><span>Done or dropped · ${past.length}</span></summary>${past.map(b=>card(b,0)).join('')}</details>`:'')}
 function spendPlan(id){const b=D.bud.find(x=>x.id===id);if(!b)return;const lf=pLeft(b);openF('exp',null,{item:b.item,amt:lf||n(b.amt),acc:b.acc||'',plan:b.id})}
@@ -909,7 +909,7 @@ function repBlock0(){
  const src=grp(I,r=>(r.src||'').trim()||'Other',r=>n(r.amt)),cat=grp(E,catOf,r=>n(r.amt)),byAcc=grp(E,r=>payN(r),r=>n(r.paid)),inAcc=grp(I,r=>accN(r.acc),r=>n(r.paid));
  const BM=curM(),B=billsM(BM),P=planM(),per=S.m?ml(S.m):'All months';
  const row=(l,v,c,b)=>`<div class="row" style="padding:5px 0${b?';border-top:1px solid var(--ln);margin-top:4px;padding-top:8px':''}"><span>${b?'<b>'+l+'</b>':l}</span><b class="${c||''}">${fmt(v)}</b></div>`;
- const sec=(k,t,body,open)=>`<details class="fold"${open?' open':''}${fk('rep',k)}><summary><span>${t}</span></summary><div class="c">${body}</div></details>`;
+ const sec=(k,t,body,open)=>`<details class="fold"${fk('rep',k)}><summary><span>${t}</span></summary><div class="c">${body}</div></details>`;
  const leftAfter=H.tot-B.left-P.need;
  return `<h2>My money report</h2><div class="r"><button class="b" onclick="pdfReport()">Download PDF report</button></div><p class="mu">Period: <b>${esc(per)}</b></p>`+
  sec('health','My money health',healthBlock(),1)+sec('ins','Money Assistant: what your records show',(insights().map(insRow).join('')||'<p class="mu">Nothing to point out yet. Keep recording.</p>')+'<p class="mu" style="margin:8px 0 0"></p>',1)+sec('have','1. What I have',H.L.map(x=>row(esc(x.a.name)+' <span class="mu">('+esc(akN(x.a.kind))+')</span>',x.b,x.b<0?'red':'')).join('')+(D.acc.length&&!(H.ui.length+H.ue.length)?'':row('Not linked to an account',H.un))+row('Money I have now',H.tot,'',1)+row('Assets (value)',at)+row('Money owed to me',owed,'grn')+row('Money I owe',owe,'red')+row('What I am worth',H.tot+at+owed-owe,H.tot+at+owed-owe<0?'red':'grn',1),1)+
@@ -1324,12 +1324,22 @@ function render(){if(LOCKED)return;migrate();normDebts();
  $('#nv').innerHTML=TABS.map(t=>`<button class="${S.v===t[0]?'on':''}" onclick="S.v='${t[0]}';S.f=null;go();scrollTo(0,0)"><svg viewBox="0 0 24 24" aria-hidden="true">${NI[t[0]]||''}</svg><span class="tl">${t[1]}</span><span class="ts">${({inc:'Income',exp:'Spent',bud:'Goals'})[t[0]]||t[1]}</span></button>`).join('');
  $('#v').innerHTML=S.f?formView():({home,acc:accView,bill:billView,inc:()=>bar(1)+list('inc',1),exp:()=>list('exp'),bud:planView,debt,more})[S.v]();
  if(S.v==='more'&&!S.f)try{foldSettings()}catch(e){}
- $('#v').querySelectorAll('details[data-k]').forEach(d=>{const k=S.v+'|'+d.dataset.k;if(OPEN.has(k))d.open=OPEN.get(k)});fabSync();
+ $('#v').querySelectorAll('details[data-k]').forEach(d=>{const k=S.v+'|'+d.dataset.k;if(OPEN.has(k))d.open=OPEN.get(k)});fabSync();try{navSync()}catch(e){}
 }
 document.addEventListener('keydown',e=>{if(!S.f)return;if(e.key==='Escape'){closeF();return}
  if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'&&!e.isComposing){const b=document.querySelector('#v .b[onclick^="saveF"],#v .b[onclick^="quickSave"],#v .b[onclick^="saveB"]');if(b){e.preventDefault();b.click()}}});
 $('#v').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){const k=S.v+'|'+d.dataset.k;OPEN.set(k,d.open)}},true);
 function reveal(t,date){if(t!==S.v||(t!=='inc'&&t!=='exp'))return;const d=date||'Undated';OPEN.set(t+'|y|'+d.slice(0,4),true);OPEN.set(t+'|m|'+d.slice(0,7),true);OPEN.set(t+'|d|'+d,true)}
+/* ===== Back button: a form closes first, then any screen goes back to Home, then Back leaves the app ===== */
+let NAVD=0,NAVI=false;
+function navSync(){
+ if(NAVI)return;
+ const want=S.f?2:(S.v!=='home'?1:0);
+ if(want>NAVD){while(NAVD<want){NAVD++;history.pushState({mt:NAVD},'',location.href)}}
+ else if(want<NAVD){const d=NAVD-want;NAVD=want;NAVI=true;history.go(-d)}}
+window.addEventListener('popstate',()=>{
+ if(NAVI){NAVI=false;return}
+ if(NAVD>0){NAVD--;if(S.f)S.f=null;else S.v='home';go();scrollTo(0,0)}});
 function closeF(){S.f=null;go();scrollTo(0,S.y||0)}
 function catDL(){return '<datalist id="catList">'+[...new Set(['Food','Transport','Rent','Airtime & data','School fees','Health','Clothes','Savings','Family support','Business stock'].concat(D.exp.map(x=>(x.cat||'').trim())).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')+'</datalist>'}
 function coach(){
@@ -1395,7 +1405,7 @@ function monthAll(m){
  D.ast.forEach(r=>add(r.date,'Asset',r.item,r.amt,['ast',r.id],''));
  L.sort((a,b)=>b.d.localeCompare(a.d));
  const tot=k=>sum(L.filter(x=>x.k===k),x=>x.a);
- return `<details class="fold sub" open${fk('mall',m)}><summary><span>Everything in ${esc(ml(m))} · ${L.length}</span></summary>
+ return `<details class="fold sub"${fk('mall',m)}><summary><span>Everything in ${esc(ml(m))} · ${L.length}</span></summary>
  <p class="mu" style="margin:6px 2px">Money in <b class="grn">${fmt(tot('Money in'))}</b> · Spent <b class="red">${fmt(tot('Spent'))}</b></p>`+
  (L.map(x=>`<div class="row" style="padding:8px 2px;border-bottom:1px dashed var(--ln);cursor:pointer" onclick="openF('${x.id[0]}','${x.id[1]}')"><span>${esc(x.t||x.k)}<br><small class="mu">${esc(dShow(x.d))} · ${x.k}</small></span><b class="${x.c}">${fmt(x.a)}</b></div>`).join('')||'<p class="mu">Nothing recorded in this month.</p>')+'</details>'}
 function calMonth(m,t,MR,cards){
@@ -1418,7 +1428,7 @@ function list(t,nb){
  const A=D[t].filter(r=>inW(r)&&inM(r)&&(t!=='exp'||!S.cat||catOf(r)===S.cat)&&(t!=='inc'||!S.src||r.src===S.src)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const T=rs=>fmt(sum(rs,r=>n(r.amt))),tot=sum(A,r=>n(r.amt)),pd=sum(A,r=>n(r.paid));
  const lbl=t==='inc'?['Received','Pending']:['Paid','On credit'];
- const fd=(k,title,rs,body,open,cls)=>`<details class="${cls}"${fk(...k)}${open?' open':''}><summary><span>${title}</span><b>${T(rs)}</b></summary>${body}</details>`;
+ const fd=(k,title,rs,body,open,cls)=>`<details class="${cls}"${fk(...k)}><summary><span>${title}</span><b>${T(rs)}</b></summary>${body}</details>`;
  const group=(arr,kf)=>Object.entries(arr.reduce((o,r)=>{const k=kf(r);(o[k]=o[k]||[]).push(r);return o},{}));
  const by='date',cards=L=>'<div class="dg">'+L.map(r=>recCard(t,r)).join('')+'</div>';
  let body;
@@ -1458,7 +1468,7 @@ function debt(){
  const blk=(k,title,empty)=>{const L=A.filter(d=>d.kind===k),by={};
   L.forEach(d=>{const p=(d.person||'').trim()||'Unknown',key=p.toLowerCase();(by[key]=by[key]||{p,L:[]}).L.push(d)});
   const G=Object.values(by).sort((x,y)=>sum(y.L,left)-sum(x.L,left));
-  return `<details class="fold" open${fk('debt',k)}><summary>${title} · ${G.length} ${G.length===1?'person':'people'} <span style="margin-left:auto">${fmt(sum(L,left))}</span></summary>`+
+  return `<details class="fold"${fk('debt',k)}><summary>${title} · ${G.length} ${G.length===1?'person':'people'} <span style="margin-left:auto">${fmt(sum(L,left))}</span></summary>`+
    (G.map(g=>(g.L.length>1?`<div class="row" style="padding:6px 2px"><b>${esc(g.p)} · total</b><b class="${k==='owe'?'red':'grn'}">${fmt(sum(g.L,left))}</b></div>`+(k==='owed'&&sum(g.L,left)>0?`<div class="act" style="margin:0 0 6px"><button class="s wa" onclick="remind('${g.L.find(x=>left(x)>0).id}',1)">WhatsApp reminder for the total</button></div>`:''):'')+g.L.map(d=>card(d,k)).join('')).join('')||`<p class="mu">${empty}</p>`)+'</details>'};
  const owedT=sum(A.filter(d=>d.kind==='owed'),left),oweT=sum(A.filter(d=>d.kind==='owe'),left);
  const tab=S.dt==='owe'?'owe':'owed',nOwed=A.filter(d=>d.kind==='owed').length,nOwe=A.filter(d=>d.kind==='owe').length;
@@ -2361,7 +2371,7 @@ function endTour(){tset();const t=document.getElementById('tour');if(t)t.remove(
 window.showTour=showTour;
 function startCard(){
  if(TB.some(t=>D[t].length))return '';
- return `<details class="fold"${fk('h','start')} open><summary><span>Get started in 3 steps</span></summary><div class="c qs"><ol><li><div class="n">1</div><span><b>Add your accounts</b>M-Pesa, bank, SACCO, cash and what is in each.</span><button class="b" onclick="openF('acc')">Add</button></li><li><div class="n">2</div><span><b>Add your monthly bills</b>Rent, electricity, fees.</span><button class="b" onclick="openF('bill')">Add</button></li><li><div class="n">3</div><span><b>Record money in and out</b>Pick the account each time.</span><button class="b" onclick="openF('inc')">Add</button></li></ol></div></details>`}
+ return `<details class="fold"${fk('h','start')}><summary><span>Get started in 3 steps</span></summary><div class="c qs"><ol><li><div class="n">1</div><span><b>Add your accounts</b>M-Pesa, bank, SACCO, cash and what is in each.</span><button class="b" onclick="openF('acc')">Add</button></li><li><div class="n">2</div><span><b>Add your monthly bills</b>Rent, electricity, fees.</span><button class="b" onclick="openF('bill')">Add</button></li><li><div class="n">3</div><span><b>Record money in and out</b>Pick the account each time.</span><button class="b" onclick="openF('inc')">Add</button></li></ol></div></details>`}
 if(tget()!=='1')setTimeout(()=>showTour(0),400);
 
 // ===== Money principle of the day (one per day; a new one tomorrow): all 90 shown once every 90 days, in a new mixed order each round, never the same topic two days running =====
