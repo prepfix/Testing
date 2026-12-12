@@ -544,6 +544,14 @@ html:not(.hc) :is(button.b,.gup,.g button.on,.cd.on,#mtDispBox button.on,#mtDisp
 html .tot .mu{color:#3d3000!important}
 </style>
 <style>.dtabs button{text-transform:uppercase}.dtabs button b{text-transform:none}</style>
+<style>#instprog{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+#instprog .p{width:100%;max-width:380px;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:18px;padding:20px;text-align:center}
+#instprog h3{margin:0 0 8px}#instprog .m{margin:0 0 16px;color:var(--tx)}
+#instprog .t{height:14px;border-radius:99px;background:var(--sf);border:1px solid var(--ln);overflow:hidden}
+#instprog .t i{display:block;height:100%;width:0;background:#1cb67c;transition:width .5s linear}
+#instprog .pc{display:block;margin-top:8px}
+#instprog .x>*{display:block;box-sizing:border-box;width:100%;margin:12px 0 0;text-align:center;text-decoration:none;font:700 15px var(--fb);padding:13px;border-radius:12px;border:1px solid var(--ln);cursor:pointer}
+#instprog .x a{background:#0f7a43;border-color:#0f7a43;color:#fff}#instprog .x button{background:var(--sf);color:var(--tx)}</style>
 </head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
 
@@ -1373,6 +1381,20 @@ function recCard(t,r){const lbl=t==='inc'?['Received','Pending']:['Paid','On cre
 <div>${lbl[0]}: <span class="${t==='inc'?'grn':''}">${fmt(r.paid)}</span>${left>0?` · ${lbl[1]}: <b class="${t==='inc'?'grn':'red'}">${fmt(left)}</b>${r.due?' · by '+esc(r.due):''}`:' · <span class="grn">Cleared ✓</span>'}</div>
 ${r.note?`<div class="mu">${esc(r.note)}</div>`:''}<div class="act">${left>0?`<button class="s" onclick="addPay('${t}','${r.id}')">+ ${t==='inc'?'Received':'Pay'}</button>`:''}<button class="s" onclick="openF('${t}','${r.id}')">Edit</button><button class="s dl" onclick="del('${t}','${r.id}')">Delete</button></div></div>`}
 function calPick(d){const y=window.scrollY;S.cd=S.cd===d?'':d;go();window.scrollTo(0,y)}
+/* Everything dated in one month: money in and out, moves, debts, debt payments and assets */
+function monthAll(m){
+ const L=[],add=(d,k,t,a,id,c)=>{if((d||'').slice(0,7)===m)L.push({d,k,t,a:n(a),id,c})};
+ D.inc.forEach(r=>add(r.date,'Money in',r.src,r.amt,['inc',r.id],'grn'));
+ D.exp.forEach(r=>add(r.date,'Spent',r.item,r.amt,['exp',r.id],'red'));
+ D.tr.forEach(r=>add(r.date,'Moved',(r.from?accN(r.from):'Outside')+' → '+(r.to?accN(r.to):'Outside'),r.amt,['tr',r.id],''));
+ D.debt.forEach(d=>{const o=d.kind==='owe';add(d.date,o?'I borrowed':'I lent',d.person,dPrin(d),['debt',d.id],o?'grn':'red');
+  dPays(d).forEach(p=>add(p[0],o?'I paid debt':'Paid back to me',d.person,p[1],['debt',d.id],o?'red':'grn'))});
+ D.ast.forEach(r=>add(r.date,'Asset',r.item,r.amt,['ast',r.id],''));
+ L.sort((a,b)=>b.d.localeCompare(a.d));
+ const tot=k=>sum(L.filter(x=>x.k===k),x=>x.a);
+ return `<details class="fold sub" open${fk('mall',m)}><summary><span>Everything in ${esc(ml(m))} · ${L.length}</span></summary>
+ <p class="mu" style="margin:6px 2px">Money in <b class="grn">${fmt(tot('Money in'))}</b> · Spent <b class="red">${fmt(tot('Spent'))}</b></p>`+
+ (L.map(x=>`<div class="row" style="padding:8px 2px;border-bottom:1px dashed var(--ln);cursor:pointer" onclick="openF('${x.id[0]}','${x.id[1]}')"><span>${esc(x.t||x.k)}<br><small class="mu">${esc(dShow(x.d))} · ${x.k}</small></span><b class="${x.c}">${fmt(x.a)}</b></div>`).join('')||'<p class="mu">Nothing recorded in this month.</p>')+'</details>'}
 function calMonth(m,t,MR,cards){
  if(!/^\d{4}-\d{2}$/.test(m))return cards(MR);
  const [Y,M]=m.split('-').map(Number),days=new Date(Y,M,0).getDate(),lead=(new Date(Y,M-1,1).getDay()+6)%7,td=today();
@@ -1387,7 +1409,7 @@ function calMonth(m,t,MR,cards){
   const sec=(T)=>{const L=onD(T,sel);if(!L.length)return '';return `<div class="mu" style="margin:8px 0 2px"><b>${T==='inc'?'Money received':'Money spent'}</b> · ${fmt(sum(L,r=>n(r.amt)))}</div><div class="dg">${L.map(r=>recCard(T,r)).join('')}</div>`};
   const o=t==='inc'?'exp':'inc',body=sec(t)+sec(o);
   panel=`<div class="calday"><div class="row"><b>${esc(dShow(sel))}</b><button type="button" class="s" onclick="openF('${t}',null,{date:'${sel}'})">+ Add on this day</button></div>${body||'<p class="mu">Nothing recorded on this day.</p>'}</div>`}
- else panel='<p class="mu" style="margin:8px 0 0">Tap a day to see what happened on it.</p>';
+ else panel='<p class="mu" style="margin:8px 0">Tap a day to see only that day.</p>'+monthAll(m);
  return `<div class="calwrap"><div class="calg">${g}</div><div class="mu calleg"><u class="gi"></u> money in &nbsp; <u class="ex"></u> money out</div>${panel}<details class="fold sub"${fk('calall',t,m)}><summary><span>All records this month · ${MR.length}</span></summary>${cards(MR)}</details></div>`}
 function list(t,nb){
  const A=D[t].filter(r=>inW(r)&&inM(r)&&(t!=='exp'||!S.cat||catOf(r)===S.cat)&&(t!=='inc'||!S.src||r.src===S.src)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -1397,7 +1419,8 @@ function list(t,nb){
  const group=(arr,kf)=>Object.entries(arr.reduce((o,r)=>{const k=kf(r);(o[k]=o[k]||[]).push(r);return o},{}));
  const by='date',cards=L=>'<div class="dg">'+L.map(r=>recCard(t,r)).join('')+'</div>';
  let body;
- if(!A.length)body='<p class="mu">Nothing recorded for this selection.</p>';
+ if(!A.length&&S.m&&!S.cat&&!S.src)body=calMonth(S.m,t,[],cards);
+ else if(!A.length)body='<p class="mu">Nothing recorded for this selection.</p>';
  else if(by==='key')body=group(A,r=>t==='inc'?(r.src||'Unspecified'):catOf(r)).sort((a,b)=>sum(b[1],r=>n(r.amt))-sum(a[1],r=>n(r.amt))).map(([k,L])=>fd(['g',k],`${esc(k)} · ${L.length}`,L,cards(L),false,'fold sub')).join('');
  else body=group(A,r=>r.date?r.date.slice(0,4):'Undated').sort((a,b)=>b[0].localeCompare(a[0])).map(([y,YR],yi)=>fd(['y',y],`${esc(y)} · ${YR.length} records`,YR,group(YR,r=>(r.date||'Undated').slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,MR],mi)=>fd(['m',m],`${esc(ml(m))} · ${MR.length}`,MR,calMonth(m,t,MR,cards),yi===0&&mi===0,'fold sub')).join(''),yi===0,'fold')).join('');
  return (nb?'':bar(1))+`<div class="tot pin"><span>${t==='inc'?'Total income':'Total spent'}</span><b>${fmt(tot)}</b></div><p class="mu" style="margin:0 0 6px">${lbl[0]} ${fmt(pd)} · ${lbl[1]} ${fmt(tot-pd)}</p>`+
@@ -2001,9 +2024,28 @@ const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test
 async function installApp(){
  if(isApp()){uiAlert('Money Toolkit is already installed on this phone.','Install');return}
  const e=window.PF_BIP;
- if(e){window.PF_BIP=null;try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){try{localStorage.setItem('pf_inst','1')}catch(x){}uiAlert('Money Toolkit is being added to your phone. From now on, open it from your Home screen.','Installed')}}catch(x){}go();return}
+ if(e){window.PF_BIP=null;try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){try{localStorage.setItem('pf_inst','1')}catch(x){}instProgress()}}catch(x){}go();return}
  if(isIOS()){uiAlert('On iPhone (in Safari):\n1. Tap the Share button (square with an arrow) at the bottom.\n2. Scroll down and tap “Add to Home Screen”.\n3. Tap “Add”.\n\nMoney Toolkit then appears on your Home screen.','Install on iPhone');return}
  uiAlert('Tap the browser menu (⋮) at the top right, then tap “Install app” or “Add to Home screen”.\n\nIf it is not there yet, wait a few seconds and tap Install app again.','Install')}
+/* Shows that installing is going on, then offers to open the app. The browser gives no true percentage, so the bar is an estimate. */
+function instProgress(){if(document.getElementById('instprog'))return;
+ const o=document.createElement('div');o.id='instprog';
+ o.innerHTML='<div class="p" role="dialog" aria-live="polite"><h3>Installing Money Toolkit…</h3><p class="m">Please wait. This can take up to a minute. Keep this page open.</p><div class="t"><i></i></div><b class="pc">0%</b><div class="x"></div></div>';
+ document.body.appendChild(o);
+ const q=c=>o.querySelector(c),start=Date.now();let done=false;
+ const set=v=>{q('.t i').style.width=v+'%';q('.pc').textContent=Math.round(v)+'%'};
+ function finish(sure){if(done)return;done=true;clearInterval(T);set(100);
+  q('h3').textContent=sure?'✓ Money Toolkit is installed':'Almost done';
+  q('.m').textContent=sure?'You can open it now.':'Wait for the “App installed” notice, then open it. You will also find its icon on your Home screen.';
+  const u=new URL('./',location.href),a=document.createElement('a');a.className='b';a.textContent='Open Money Toolkit';
+  a.href='intent://'+u.host+u.pathname+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url='+encodeURIComponent(u.href)+';end';
+  if(!/Android/i.test(navigator.userAgent))a.href=u.href;
+  a.onclick=()=>setTimeout(()=>{q('.m').textContent='If it did not open, tap the Money Toolkit icon on your Home screen.';a.remove();q('.c2').textContent='Close'},800);
+  const c=document.createElement('button');c.type='button';c.className='s c2';c.textContent='Later';c.onclick=()=>{o.remove();go()};
+  q('.x').append(a,c)}
+ const T=setInterval(async()=>{const sec=(Date.now()-start)/1000;set(Math.min(95,95*(1-Math.exp(-sec/15))));
+  if(sec>3&&navigator.getInstalledRelatedApps){try{if((await navigator.getInstalledRelatedApps()).length)return finish(true)}catch(e){}}
+  if(sec>(navigator.getInstalledRelatedApps?60:20))finish(false)},500)}
 function instCard(){if(isApp()||gget('instdis')==='1')return '';
  return `<div class="c inst"><b>📲 Install Money Toolkit</b><p class="mu" style="margin:4px 0 0">Put it on your Home screen and open it like any other app, even offline.</p><div class="act"><button class="b" onclick="installApp()">Install app</button><button class="s" onclick="gset('instdis','1');go()">Later</button></div></div>`}
 function instRefresh(){try{if(!S.f)go()}catch(e){}}
@@ -2595,7 +2637,7 @@ const GRACE_DAYS=7;                         // days the app may work offline bef
 const CONTACT='0720 872 582';
 window.PF_BIP=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.PF_BIP=e;try{window.instRefresh&&instRefresh()}catch(x){}});
-addEventListener('appinstalled',()=>{window.PF_BIP=null;try{localStorage.setItem('pf_inst','1')}catch(x){}try{window.instRefresh&&instRefresh()}catch(x){}});
+addEventListener('appinstalled',()=>{window.PF_BIP=null;try{instProgress()}catch(x){}try{localStorage.setItem('pf_inst','1')}catch(x){}try{window.instRefresh&&instRefresh()}catch(x){}});
 window.PRICE_USD=12;
 window.contactBox=function(){if(document.getElementById('ctbx'))return;
  let ph='';try{ph=localStorage.getItem('pf_ph')||''}catch(e){}
