@@ -740,11 +740,13 @@ function accHist(id){const a=D.acc.find(x=>x.id===id),st=a?(a.date||''):'',ok=r=
 const QSRC=[['mpesa','M-Pesa','M-Pesa'],['cash','Cash','Cash'],['bank','Bank','Bank'],['loan','Loan (add the details later)','Loan (details to add)']];
 function ensureAcc(kind){const q=QSRC.find(x=>x[0]===kind)||QSRC[0];let a=kind==='loan'?D.acc.find(x=>x.kind==='loan'&&x.unk):D.acc.find(x=>x.kind===kind);
  if(!a){a={id:uid(),name:q[2],kind,amt:0,date:today(),note:'',unk:1};D.acc.push(a)}return a}
+const loanHolder=a=>{const L=D.debt.filter(d=>d.kind==='owe'&&d.acc===a.id);if(!L.length)return false;if(a.kind==='loan'||/loan/i.test(a.name))return true;
+ const io=accIO(a.id);return n(a.amt)===0&&io.inn-sum(L,dGot)<=0.5&&!D.inc.some(r=>r.acc===a.id)};
 function accOpts(v,x){
  const first=x===2?`<option value="">— Where did this money come from? —</option>`:x===3?`<option value="">— Which account did the loan go into? —</option>`:x===4?`<option value="">— Which account did it go into? —</option>`:x?`<option value="">Outside (not one of my accounts)</option>`:`<option value="">— Not linked —</option>`;
  const quick=(x===2||x===3||x===4)?QSRC.filter(q=>q[0]==='loan'?x===2&&!D.acc.some(a=>a.kind==='loan'&&a.unk):!D.acc.some(a=>a.kind===q[0])).map(q=>`<option value="__q:${q[0]}">+ ${q[1]}</option>`).join(''):'';
  const loans=(x===2||x===5)?D.debt.filter(d=>d.kind==='owe').map(d=>`<option value="L:${d.id}" ${v==='L:'+d.id?'selected':''}>Loan: ${esc(d.person||'Loan')} · ${fmt(Math.max(0,dGot(d)-loanUsed(d.id)))} not yet used</option>`).join(''):'';
- return first+D.acc.map(a=>`<option value="${a.id}" ${a.id===v?'selected':''}>${esc(a.name)} · ${a.unk?(a.kind==='loan'?'loan money':'balance not known'):fmt(accBal(a.id))}</option>`).join('')+loans+quick+`<option value="__new">+ Add another account…</option>`}
+ return first+D.acc.filter(a=>!((x===2||x===5)&&a.id!==v&&loanHolder(a))).map(a=>`<option value="${a.id}" ${a.id===v?'selected':''}>${esc(a.name)} · ${a.unk?(a.kind==='loan'?'loan money':'balance not known'):fmt(accBal(a.id))}</option>`).join('')+loans+quick+`<option value="__new">+ Add another account…</option>`}
 function accSel(f,v,x){return `<select id="${f}" data-acc="1" data-x="${x||0}" onchange="newAccQuick(this)">`+accOpts(v,x)+`</select>`}
 function askDate(title,text,def){return new Promise(res=>{
  const d=document.createElement('div');d.className='uibox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
