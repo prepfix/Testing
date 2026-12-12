@@ -455,6 +455,15 @@ u.gi{background:var(--gn,#4fd69b)}u.ex{background:var(--rd,#ff8f80)}
  document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.money)fmtv(t)},true);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+/* Stop the phone keyboard from offering passwords, cards and addresses on the app's own boxes */
+(function(){var keep={sp:1,sm:1,rp:1},k=0;
+ function fix(){var L=document.querySelectorAll('input,textarea,select');for(var j=0;j<L.length;j++){var e=L[j];if(e.dataset.noaf)continue;e.dataset.noaf='1';if(keep[e.id])continue;
+  e.setAttribute('autocomplete','off');e.setAttribute('data-lpignore','true');e.setAttribute('data-form-type','other');
+  if(e.tagName!=='SELECT'){e.setAttribute('autocorrect','off');if(!e.name)e.setAttribute('name','mt'+(++k)+'x')}}}
+ var q=0;function sched(){if(q)return;q=requestAnimationFrame(function(){q=0;fix()})}
+ function init(){fix();new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
 </script>
 <style>/* Money principle of the day */
 #qfix{padding:0 10px 8px;box-sizing:border-box}
