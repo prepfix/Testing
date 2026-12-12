@@ -21,6 +21,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./mt-favicon-64.png">
 <link rel="apple-touch-icon" href="./mt-icon-180.png">
 <meta name="theme-color" content="#0b5d3f">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Money Toolkit">
 <meta name="application-name" content="Money Toolkit">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -542,6 +543,7 @@ html.wa:not(.hc) nav button.on::after{display:none}
 html:not(.hc) :is(button.b,.gup,.g button.on,.cd.on,#mtDispBox button.on,#mtDispBox .done),html:not(.hc) nav button.on:not(html.wa *){background:#0f7a43!important;color:#fff!important}
 html .tot .mu{color:#3d3000!important}
 </style>
+<style>.dtabs button{text-transform:uppercase}.dtabs button b{text-transform:none}</style>
 </head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
 
@@ -2160,7 +2162,7 @@ if(LOCKED)showLock(true);
 
 render();
 if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!sessionStorage.getItem('sw0')&&!navigator.serviceWorker.controller)return;rl=true;location.reload()});
-navigator.serviceWorker.register('sw.js?v=1.0.13',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
+navigator.serviceWorker.register('sw.js?v=1.0.22',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
 
 
 // ===== Full guide (the ? button): numbered sections that unfold, contents list, back to contents =====
