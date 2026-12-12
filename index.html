@@ -1533,7 +1533,7 @@ function fieldList(t,val,id,pre,P){
   else if(ty==='goalsel'){if(!D.goal.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.goal.map(g=>`<option value="${g.id}" ${v===g.id?'selected':''}>Yes: ${esc(g.item)} (kept in ${esc(accN(g.acc))})</option>`).join('')}</select>`}
   else if(ty==='billsel'){if(!D.bill.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.bill.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)}</option>`).join('')}</select>`}
   else if(ty==='plansel'){const L=D.bud.filter(b=>b.id===v||(!b.drop&&pLeft(b)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)} (${fmt(pLeft(b))} left)</option>`).join('')}</select>`}
-  else h=`<input id="${f}" ${t==='inc'&&k==='src'?'list="incomeSources"':''}${t==='exp'&&k==='cat'?'list="catList"':''} type="${ty}" ${ty==='number'?'inputmode="decimal" step="any"':''} value="${esc(v==null?'':v)}">`;
+  else h=`<input id="${f}" ${t==='inc'&&k==='src'?'list="incomeSources"':''}${t==='exp'&&k==='cat'?'list="catList"':''} type="${ty}" ${ty==='number'?'inputmode="decimal" step="any"':''} value="${esc(v==null?'':ty==='number'?String(v).replace(/,/g,''):v)}">`;
   return {k,h:`<label for="${f}">${l}</label>${h}`}});
 }
 
@@ -1554,8 +1554,8 @@ function sheetView(){
   return `<tr><td style="text-align:center;color:var(--mu)">${i+1}</td>
   <td><select id="sh${i}_c" ${inp} onchange="shChg()">${SHC.map(x=>`<option value="${x[0]}"${(r.c||'exp')===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></td>
   <td><input id="sh${i}_item" ${inp} value="${esc(r.item||'')}" autocomplete="off"></td>
-  <td><input id="sh${i}_amt" type="number" inputmode="decimal" step="any" ${inp} value="${esc(r.amt||'')}"></td>
-  <td><input id="sh${i}_paid" type="number" inputmode="decimal" step="any"${dis('paid')} value="${no.includes('paid')?'':esc(r.paid||'')}"></td>
+  <td><input id="sh${i}_amt" type="number" inputmode="decimal" step="any" ${inp} value="${esc(String(r.amt||'').replace(/,/g,''))}"></td>
+  <td><input id="sh${i}_paid" type="number" inputmode="decimal" step="any"${dis('paid')} value="${no.includes('paid')?'':esc(String(r.paid||'').replace(/,/g,''))}"></td>
   <td><input id="sh${i}_date" type="date" ${inp} value="${esc(r.date||'')}"></td>
   <td><select id="sh${i}_acc"${dis('acc')}><option value="">Not linked</option>${D.acc.length?`<optgroup label="My accounts">${D.acc.map(a=>`<option value="${a.id}"${a.id===r.acc?' selected':''}>${esc(a.name)}</option>`).join('')}</optgroup>`:''}${canL&&lns.length?`<optgroup label="Money I borrowed">${lns.map(d=>`<option value="L:${d.id}"${'L:'+d.id===r.acc?' selected':''}>${esc(d.person||'Loan')} · ${fmt(dGot(d))}</option>`).join('')}</optgroup>`:''}</select></td>
   <td><button type="button" class="s" style="padding:6px 10px;color:var(--rd)" aria-label="Remove row ${i+1}" onclick="shDel(${i})">✕</button></td></tr>`}).join('');
@@ -2242,7 +2242,7 @@ if(LOCKED)showLock(true);
 
 render();
 if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!sessionStorage.getItem('sw0')&&!navigator.serviceWorker.controller)return;rl=true;location.reload()});
-navigator.serviceWorker.register('sw.js?v=1.0.22',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
+navigator.serviceWorker.register('sw.js?v=1.0.23',{updateViaCache:'none'}).then(r=>{r.update();sessionStorage.setItem('sw0','1')}).catch(()=>{})}
 
 
 // ===== Full guide (the ? button): numbered sections that unfold, contents list, back to contents =====
