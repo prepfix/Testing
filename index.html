@@ -2032,7 +2032,10 @@ function instProgress(){if(document.getElementById('instprog'))return;
  const o=document.createElement('div');o.id='instprog';
  o.innerHTML='<div class="p" role="dialog" aria-live="polite"><h3>Installing Money Toolkit…</h3><p class="m">Please wait. This can take up to a minute. Keep this page open.</p><div class="t"><i></i></div><b class="pc">0%</b><div class="x"></div></div>';
  document.body.appendChild(o);
- const q=c=>o.querySelector(c),start=Date.now();let done=false;
+ /* remembered, so the screen comes back if the page reloads while installing */
+ let start=0;try{start=+localStorage.getItem('pf_instat')||0}catch(e){}
+ if(!start||Date.now()-start>180000){start=Date.now();try{localStorage.setItem('pf_instat',start)}catch(e){}}
+ const q=c=>o.querySelector(c),clear=()=>{try{localStorage.removeItem('pf_instat')}catch(e){}};let done=false;
  const set=v=>{q('.t i').style.width=v+'%';q('.pc').textContent=Math.round(v)+'%'};
  function finish(sure){if(done)return;done=true;clearInterval(T);set(100);
   q('h3').textContent=sure?'✓ Money Toolkit is installed':'Almost done';
@@ -2040,12 +2043,13 @@ function instProgress(){if(document.getElementById('instprog'))return;
   const u=new URL('./',location.href),a=document.createElement('a');a.className='b';a.textContent='Open Money Toolkit';
   a.href='intent://'+u.host+u.pathname+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url='+encodeURIComponent(u.href)+';end';
   if(!/Android/i.test(navigator.userAgent))a.href=u.href;
-  a.onclick=()=>setTimeout(()=>{q('.m').textContent='If it did not open, tap the Money Toolkit icon on your Home screen.';a.remove();q('.c2').textContent='Close'},800);
-  const c=document.createElement('button');c.type='button';c.className='s c2';c.textContent='Later';c.onclick=()=>{o.remove();go()};
+  a.onclick=()=>setTimeout(clear,0)||setTimeout(()=>{q('.m').textContent='If it did not open, tap the Money Toolkit icon on your Home screen.';a.remove();q('.c2').textContent='Close'},800);
+  const c=document.createElement('button');c.type='button';c.className='s c2';c.textContent='Later';c.onclick=()=>{clear();o.remove();go()};
   q('.x').append(a,c)}
  const T=setInterval(async()=>{const sec=(Date.now()-start)/1000;set(Math.min(95,95*(1-Math.exp(-sec/15))));
   if(sec>3&&navigator.getInstalledRelatedApps){try{if((await navigator.getInstalledRelatedApps()).length)return finish(true)}catch(e){}}
   if(sec>(navigator.getInstalledRelatedApps?60:20))finish(false)},500)}
+setTimeout(()=>{try{const t=+localStorage.getItem('pf_instat')||0;if(t&&Date.now()-t<180000&&!isApp())instProgress()}catch(e){}},600);
 function instCard(){if(isApp()||gget('instdis')==='1')return '';
  return `<div class="c inst"><b>📲 Install Money Toolkit</b><p class="mu" style="margin:4px 0 0">Put it on your Home screen and open it like any other app, even offline.</p><div class="act"><button class="b" onclick="installApp()">Install app</button><button class="s" onclick="gset('instdis','1');go()">Later</button></div></div>`}
 function instRefresh(){try{if(!S.f)go()}catch(e){}}

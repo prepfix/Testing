@@ -56,5 +56,19 @@
   "categories": [
     "finance",
     "productivity"
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://prepfix.github.io/Testing/manifest.webmanifest"
+    },
+    {
+      "platform": "webapp",
+      "url": "https://prepfix.github.io/Money-Toolkit/manifest.webmanifest"
+    },
+    {
+      "platform": "webapp",
+      "url": "https://money.prepfix.co.ke/manifest.webmanifest"
+    }
   ]
 }
