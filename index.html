@@ -448,7 +448,7 @@ u.gi{background:var(--gn,#4fd69b)}u.ex{background:var(--rd,#ff8f80)}
   try{el.setSelectionRange(k,k)}catch(x){}}
  window.mtMoneyFmt=fmtv;
  function conv(){var L=document.querySelectorAll('input[type=number]');for(var j=0;j<L.length;j++){var e=L[j],v=e.value;
-   e.type='text';e.setAttribute('inputmode','decimal');e.removeAttribute('step');e.setAttribute('autocomplete','off');e.dataset.money='1';
+   e.type='text';e.setAttribute('inputmode','decimal');e.removeAttribute('step');e.setAttribute('autocomplete','mt-noautofill');e.dataset.money='1';
    if(v!=='')fmtv(e)}}
  var q=0;function sched(){if(q)return;q=requestAnimationFrame(function(){q=0;conv()})}
  function init(){conv();new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}
@@ -458,8 +458,10 @@ u.gi{background:var(--gn,#4fd69b)}u.ex{background:var(--rd,#ff8f80)}
 /* Stop the phone keyboard from offering passwords, cards and addresses on the app's own boxes */
 (function(){var keep={sp:1,sm:1,rp:1},k=0;
  function fix(){var L=document.querySelectorAll('input,textarea,select');for(var j=0;j<L.length;j++){var e=L[j];if(e.dataset.noaf)continue;e.dataset.noaf='1';if(keep[e.id])continue;
-  e.setAttribute('autocomplete','off');e.setAttribute('data-lpignore','true');e.setAttribute('data-form-type','other');
-  if(e.tagName!=='SELECT'){e.setAttribute('autocorrect','off');if(!e.name)e.setAttribute('name','mt'+(++k)+'x')}}}
+  var ty=(e.getAttribute('type')||'text').toLowerCase();
+  /* Android/Chrome ignore autocomplete="off" and still show the key / card / pin strip; an unknown token makes them skip the box */
+  e.setAttribute('autocomplete',ty==='password'?'off':'mt-noautofill');e.setAttribute('data-lpignore','true');e.setAttribute('data-form-type','other');e.setAttribute('data-1p-ignore','true');e.setAttribute('data-bwignore','true');
+  if(e.tagName!=='SELECT'){e.setAttribute('autocorrect','off');if(!e.name||/^mt\d+x$/.test(e.name))e.setAttribute('name','mt_'+Math.random().toString(36).slice(2,9))}}}
  var q=0;function sched(){if(q)return;q=requestAnimationFrame(function(){q=0;fix()})}
  function init(){fix();new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
