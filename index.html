@@ -446,6 +446,61 @@ u.gi{background:var(--gn,#4fd69b)}u.ex{background:var(--rd,#ff8f80)}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<style>/* Money principle of the day */
+#qfix{padding:0 10px 8px;box-sizing:border-box}
+.pq{display:block;width:100%;box-sizing:border-box;border-radius:18px;background:linear-gradient(135deg,var(--navy1),var(--navy2));color:#fff;border:1.5px solid rgba(255,217,107,.55);box-shadow:0 10px 28px -8px rgba(0,0,0,.55);margin:0}
+.pqc{display:flex;align-items:center;gap:10px;padding:10px 14px;text-align:left;font:inherit;cursor:pointer}
+.pqc .pqx{flex:1;min-width:0;display:flex;flex-direction:column}
+.pqc .pqx b{font-size:12px;color:#ffd96b;letter-spacing:.3px}
+.pqc .pqx small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;margin-top:1px}
+.pqi{font-size:22px}.pqv{color:#ffd96b;font-size:18px}
+.pqo{padding:14px 16px 12px;max-height:46vh;overflow:auto}
+.pqh{display:flex;align-items:center;gap:8px}
+.pqchip{background:#ffd96b;color:#10286b;font:800 11px var(--fh);letter-spacing:.8px;text-transform:uppercase;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pqtt{flex:1;font-size:12px;color:#c9d6f5}
+.pqb{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,217,107,.6);background:transparent;color:#ffd96b;font-size:16px;cursor:pointer;padding:0;margin:0;flex:0 0 auto}
+.pqt{margin:12px 0 0;font:700 18px/1.45 var(--fh);color:#fff}
+.pqa{margin:12px 0 0;padding:10px 12px;border-left:4px solid #ffd96b;background:rgba(255,255,255,.1);border-radius:10px;font-size:14px;line-height:1.45;color:#e6eeff}
+.pqa b{display:block;color:#ffd96b;font-size:12px;letter-spacing:.6px;text-transform:uppercase;margin-bottom:3px}
+.pqf{margin-top:10px}
+.pqs{border:1.5px solid rgba(255,217,107,.6);background:transparent;color:#ffd96b;border-radius:99px;padding:8px 14px;font:700 13px var(--fb);cursor:pointer;margin:0}
+</style>
+<style>/* Principle card v2: bottom sheet */
+.pqbd{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(5,12,40,.55);z-index:-1}
+.pqsheet{position:absolute!important;left:10px;right:10px;bottom:8px;width:auto!important;max-height:72vh;overflow:auto;padding:0!important;border:1.5px solid var(--pc,#ffd96b)!important;box-shadow:0 -12px 40px -6px rgba(0,0,0,.6)!important;overscroll-behavior:contain}
+.pqsheet:before{content:"";display:block;height:5px;background:var(--pc,#ffd96b)}
+.pqsheet .pqh{padding:14px 14px 0;align-items:center;gap:12px}
+.pqic{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(255,255,255,.12);box-shadow:0 0 0 2px var(--pc,#ffd96b)}
+.pqhd{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.pqsheet .pqchip{background:var(--pc,#ffd96b);color:#10286b}
+.pqsheet .pqtt{font-size:12px;color:#c9d6f5;line-height:1.3}
+.pqsheet .pqb{border-color:rgba(255,255,255,.4);color:#fff}
+.pqsheet .pqt{margin:14px 16px 0;font:700 21px/1.4 var(--fh);position:relative;padding-top:6px}
+.pqmark{position:absolute;left:-2px;top:-22px;font-size:64px;line-height:1;color:var(--pc,#ffd96b);opacity:.5;pointer-events:none}
+.pqsheet .pqa{margin:14px 16px 0;border-left-color:var(--pc,#ffd96b);font-size:15px;line-height:1.5}
+.pqsheet .pqa b{color:var(--pc,#ffd96b)}
+.pqsheet .pqf{display:flex;flex-wrap:wrap;gap:8px;margin:14px 16px 16px}
+.pqsheet .pqs{flex:1 1 auto;border-color:rgba(255,255,255,.35);color:#fff;text-align:center}
+.pqsheet .pqgo{flex:1 1 100%;background:var(--pc,#ffd96b);color:#10286b;border-color:var(--pc,#ffd96b);font-size:15px;padding:11px 14px}
+.pqc{border-left:5px solid var(--pc,#ffd96b)!important}
+.pqc .pqx b{color:var(--pc,#ffd96b)}
+</style>
+<style>/* Principle card v3: light, category-coloured, easier to read */
+.pq{background:#fffdf6;background:color-mix(in srgb,var(--pc,#ffd96b) 14%,#fffdf6);color:#13261c;border:1.5px solid var(--pc,#ffd96b);box-shadow:0 10px 28px -10px rgba(0,0,0,.4)}
+.pqc .pqx b{color:#13261c;opacity:.75}
+.pqc .pqx small{color:#13261c;font-weight:700}
+.pqv{color:#13261c}
+.pqsheet .pqchip{background:var(--pc,#ffd96b);color:#10261a}
+.pqsheet .pqtt{color:#3f5046}
+.pqsheet .pqic{background:rgba(255,255,255,.85);box-shadow:0 0 0 3px var(--pc,#ffd96b)}
+.pqsheet .pqb{border-color:rgba(0,0,0,.3);color:#13261c}
+.pqsheet .pqt{color:#13261c}
+.pqmark{color:var(--pc,#c9a227);opacity:.45}
+.pqsheet .pqa{background:rgba(255,255,255,.75);color:#22352a}
+.pqsheet .pqa b{color:#13261c;opacity:.8}
+.pqsheet .pqs{border-color:rgba(0,0,0,.3);color:#13261c;background:rgba(255,255,255,.6)}
+.pqsheet .pqgo{background:var(--pc,#ffd96b);border-color:var(--pc,#ffd96b);color:#10261a}
+</style>
 </head><body>
 <div id="gate"><div class="gb"><img src="./logo-256.png" alt="PREPFIX"><h2>WELCOME TO<br>MY MONEY TOOLKIT</h2><p class="wl" style="font-weight:700;margin:2px 0 8px">Track it. Plan it. Keep it.</p><p class="wl">Assets • Income • Expenses • Bills • Plans • Reports</p><ol class="gsteps" aria-label="How to get the app"><li class="on"><i>1</i><span>Pay with<br>M-Pesa</span></li><li><i>2</i><span>Install on<br>your phone</span></li><li><i>3</i><span>Start<br>tracking</span></li></ol><div id="gc"><p>Please wait…</p></div><div class="pay"><div class="pt"><span>Get the app</span><b>$12 <small>per year</small></b></div><div class="fx" id="fx"><small>Checking today’s exchange rate…</small></div><div class="stk" id="stk"><b class="st">Pay with M-Pesa now</b><p>Type your number, tap Pay, then enter your M-Pesa PIN.</p><label for="sp">Your phone number (the app opens with this number)</label><input id="sp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX"><details class="sm"><summary>Paying from another M-Pesa number?</summary><label for="sm">M-Pesa number that will pay</label><input id="sm" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></details><button class="b sb" id="sb" type="button" onclick="stkPay()">Pay with M-Pesa</button><small id="kesl" class="kesl"></small><div id="ss" class="ss" role="status" aria-live="polite"></div></div><p class="pi"><b>No M-Pesa, or outside Kenya?</b> Call or WhatsApp us below.</p></div><div id="grv" class="grv" hidden></div><div class="ct"><p>Need help? Contact <b>Cyrus Ireri</b>:</p><a class="num" href="tel:0720872582">0720 872 582</a><div class="cbs"><a class="cb" href="tel:0720872582">📞 Call</a><a class="cb" href="sms:0720872582">✉️ Text</a><a class="cb wa" href="https://wa.me/254720872582?text=Hello%20Cyrus%2C%20I%20need%20help%20with%20Money%20Toolkit.">💬 WhatsApp</a></div></div></div></div>
 
@@ -1091,7 +1146,7 @@ function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a
  <div class="chips">${ch.map(c=>`<button type="button" class="chip" onclick="document.getElementById('q_nm').value=this.textContent">${esc(c)}</button>`).join('')}</div>
  ${D.acc.length?`<label for="q_acc">${X?'Into which account?':'Paid from which account?'}</label>${accSel('q_acc',f.acc!==undefined?f.acc:lastAcc(f.k))}`:''}
  <div class="r" style="margin-top:12px"><button class="b" onclick="quickSave()">Save</button><button class="s" onclick="closeF()">Cancel</button></div>
- <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
+ <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><button type="button" class="s" style="width:100%;margin-top:10px" onclick="openSheet()">📋 Add many in a sheet (income, spending, debts)</button><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
 function qVals(){const a=n((document.getElementById('q_amt')||{}).value),nm=((document.getElementById('q_nm')||{}).value||'').trim(),e=document.getElementById('q_acc');let ac=e?e.value:'';if(ac==='__new')ac='';return{a,nm,ac}}
 function qFull(){const f=S.f,v=qVals(),X=f.k==='inc';S.f=null;openF(f.k,null,{amt:v.a||'',[X?'src':'item']:v.nm,acc:v.ac})}
 async function quickSave(){const f=S.f,X=f.k==='inc',v=qVals();
@@ -1350,6 +1405,7 @@ function openF(t,id,pre){const r=id?D[t].find(x=>x.id===id):null;S.y=scrollY;S.f
 function formView(){
  if(S.f.rem)return remView();
  if(S.f.imp)return impView();
+ if(S.f.sheet)return sheetView();
  if(S.f.quick)return quickView();
  if(S.f.bulk)return bulkView();
  const {t,id,pre}=S.f,r=id?D[t].find(x=>x.id===id):null;
@@ -1388,6 +1444,40 @@ function fieldList(t,val,id,pre,P){
 }
 
 function bDef(t,fixk){return{date:today(),rec:'y',kind:t==='acc'?'mpesa':(fixk||'owe'),start:curMo(),acc:lastAcc(t),fpm:addM(curMo(),1),tu:'m',rf:'m',mkb:'y'}}
+const SHC=[['inc','Income'],['exp','Expense'],['owed','Debt: I lent'],['owe','Debt: I owe']];
+function openSheet(){S.y=scrollY;const d=today();S.f={sheet:1,rows:[0,1,2,3,4].map(()=>({c:'exp',date:d}))};go();scrollTo(0,0)}
+function syncSheet(){const f=S.f;f.rows=f.rows.map((_,i)=>{const o={};['c','item','amt','paid','date','acc'].forEach(k=>{const e=document.getElementById('sh'+i+'_'+k);o[k]=e?e.value:''});return o})}
+function shAdd(){syncSheet();const R=S.f.rows,L=R[R.length-1]||{};R.push({c:L.c||'exp',date:L.date||today(),acc:L.acc||''});go();scrollTo(0,document.body.scrollHeight)}
+async function shDel(i){syncSheet();const r=S.f.rows[i];if((r.item||r.amt)&&!await uiConfirm('Remove row '+(i+1)+'?'))return;S.f.rows.splice(i,1);if(!S.f.rows.length)S.f.rows.push({c:'exp',date:today()});go()}
+function sheetView(){
+ const f=S.f,inp='style="min-width:0;width:100%;padding:8px 6px;font-size:15px"';
+ const acc=v=>'<select id="@" '+inp+'><option value="">Not linked</option>'+D.acc.map(a=>'<option value="'+a.id+'"'+(a.id===v?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>';
+ const rows=f.rows.map((r,i)=>`<tr><td style="text-align:center;color:var(--mu)">${i+1}</td>
+  <td><select id="sh${i}_c" ${inp}>${SHC.map(x=>`<option value="${x[0]}"${r.c===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></td>
+  <td><input id="sh${i}_item" ${inp} value="${esc(r.item||'')}" autocomplete="off"></td>
+  <td><input id="sh${i}_amt" type="number" inputmode="decimal" step="any" ${inp} value="${esc(r.amt||'')}"></td>
+  <td><input id="sh${i}_paid" type="number" inputmode="decimal" step="any" ${inp} value="${esc(r.paid||'')}"></td>
+  <td><input id="sh${i}_date" type="date" ${inp} value="${esc(r.date||'')}"></td>
+  <td>${acc(r.acc||'').replace('id="@"','id="sh'+i+'_acc"')}</td>
+  <td><button type="button" class="s" style="padding:6px 10px;color:var(--rd)" aria-label="Remove row ${i+1}" onclick="shDel(${i})">✕</button></td></tr>`).join('');
+ return `<h2>Add many in a sheet</h2><p class="mu">One row for each record. Slide the sheet sideways to see all columns. <b>Partial</b> is the part already paid or received (leave empty if all).</p>
+ <div class="c" style="padding:8px"><div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:separate;border-spacing:0 6px;min-width:780px;width:100%;table-layout:fixed">
+ <colgroup><col style="width:34px"><col style="width:132px"><col style="width:120px"><col style="width:96px"><col style="width:96px"><col style="width:140px"><col style="width:130px"><col style="width:48px"></colgroup>
+ <thead><tr style="text-align:left;font-size:13px"><th>#</th><th>Category</th><th>Item</th><th>Amount</th><th>Partial</th><th>Date</th><th>Account</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+ <button class="s" onclick="shAdd()">+ Row</button><div class="r" style="margin-top:10px"><button class="b" onclick="saveSheet()">Save all</button><button class="s" onclick="closeF()">Cancel</button></div>
+ <p class="mu">Empty rows are skipped. For debts, Item is the person's name, and Partial is what has already been paid back. ${D.acc.length?'':'Add your accounts first (Accounts tab) to pick them here.'}</p>`}
+async function saveSheet(){
+ syncSheet();const snap=JSON.stringify(D),saved=[];
+ for(let i=0;i<S.f.rows.length;i++){const r=S.f.rows[i];if(!String(r.item||'').trim()&&!n(r.amt))continue;
+  const c=r.c||'exp',t=c==='inc'?'inc':c==='exp'?'exp':'debt',kind=t==='debt'?c:'',pre=t==='debt'?{kind}:{},
+   o=Object.assign({},bDef(t,kind),{date:r.date||today(),amt:r.amt===''?'':n(r.amt),acc:r.acc||'',paid:r.paid===''||r.paid==null?'':n(r.paid),note:''});
+  if(t==='inc')o.src=String(r.item||'').trim();else if(t==='exp'){o.item=String(r.item||'').trim();o.cat='';o.loan='';o.bill='';o.plan=''}else{o.person=String(r.item||'').trim();o.kind=kind;o.itype='none';o.loan=''}
+  const o2={};FD[t].forEach(([k])=>{if(k in o)o2[k]=o[k]});
+  const rec=await buildRec(t,o2,null,pre,'Row '+(i+1)+': ');
+  if(!rec){D=JSON.parse(snap);return}
+  D[t].push(rec);saved.push([t,rec]);if(t==='debt')syncLoanBill(rec)}
+ if(!saved.length){uiAlert('Nothing to save yet. Fill in at least the item and amount.');return}
+ save();saved.forEach(x=>reveal(x[0],x[1].date));closeF();toast(saved.length+(saved.length===1?' record':' records')+' saved')}
 function openB(t,kd){S.y=scrollY;S.f={t,bulk:1,fixk:kd||'',pre:kd?{kind:kd}:{},rows:[{},{},{},{},{}]};go();scrollTo(0,0)}
 function syncB(){const f=S.f;f.rows=f.rows.map((_,i)=>{const o={};FD[f.t].forEach(([k,,ty])=>{if(ty==='intprev')return;const e=$('#b'+i+'_'+k);if(e)o[k]=e.value==='__new'?'':e.value});return o})}
 const BKEEP=['date','acc','cat','start','end','day','rec','kind','akind','due','itype','iper','irate','tu','fpm','rf','fpd','fee','feen','mkb','bacc','pday'];
@@ -2172,8 +2262,15 @@ function pCycle(c){const PCYC=window.PCYC||(window.PCYC={});if(PCYC[c])return PC
   if(ok&&seq[seq.length-1][0]!==E){seq.push([E,last]);return PCYC[c]=seq}}
  return PCYC[c]=PCATS.flatMap((cat,ci)=>PRINCIPLES[cat].map((_,i)=>[ci,i]))}
 function pDay(k){const c=Math.floor(k/90),p=pCycle(c)[k-c*90],cat=PCATS[p[0]];return[cat,PRINCIPLES[cat][p[1]]]}
+const PQM={Saving:['💰','#2fbf71','bud','Open Goals & Plan'],Investing:['📈','#8b7bff','acc','Open Accounts'],Income:['🪙','#ffd96b','inc','Open Money In'],Expenses:['🧾','#ff9f5a','exp','Open Money Out'],Debts:['🔗','#ff7a6b','debt','Open Debts'],Assets:['🏠','#35c6d6','acc','Open Accounts']};
+function pqGo(v){try{localStorage.setItem('mt_pq',today())}catch(e){}dashGo(v)}
 function quoteCard(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)+0,[c,q]=pDay(Math.max(0,k));
- return `<div class="c qd"><div class="qh">Money principle of the day · ${esc(c)}</div><p class="qt">${esc(q[0])}</p><p class="qa"><b>Apply it:</b> ${esc(q[1])}</p></div>`}
+ window.PQ=[c,q];const m=PQM[c]||['💡','#ffd96b','home','Open Home'],ds=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+ if(pqState())return `<button type="button" class="pq pqc" style="--pc:${m[1]}" onclick="pqToggle()" aria-expanded="false" aria-label="Show today's money principle"><span class="pqi">${m[0]}</span><span class="pqx"><b>Today's money principle · ${esc(c)}</b><small>${esc(q[0])}</small></span><span class="pqv">▴</span></button>`;
+ return `<div class="pqbd" onclick="pqToggle()"></div><div class="pq pqo pqsheet" style="--pc:${m[1]}" role="dialog" aria-label="Money principle of the day"><div class="pqh"><span class="pqic">${m[0]}</span><span class="pqhd"><span class="pqchip">${esc(c)}</span><span class="pqtt">Principle of the day · ${esc(ds)}</span></span><button type="button" class="pqb" onclick="pqToggle()" aria-label="Close">✕</button></div><p class="pqt"><span class="pqmark">“</span>${esc(q[0])}</p><div class="pqa"><b>Try it today</b>${esc(q[1])}</div><div class="pqf"><button type="button" class="pqs pqgo" onclick="pqGo('${m[2]}')">${esc(m[3])} →</button><button type="button" class="pqs" onclick="pqShare()">Share</button><button type="button" class="pqs" onclick="pqToggle()">Got it</button></div></div>`}
+function pqState(){try{return localStorage.getItem('mt_pq')===today()}catch(e){return false}}
+function pqToggle(){try{if(pqState())localStorage.removeItem('mt_pq');else localStorage.setItem('mt_pq',today())}catch(e){}try{qfixSync()}catch(e){}}
+function pqShare(){const p=window.PQ;if(!p)return;const t='💡 Money principle · '+p[0]+'\n\n'+p[1][0]+'\n\nApply it: '+p[1][1]+'\n\n— My Money Toolkit (PREPFIX)';window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
 
 /* ===== Import from bank & M-Pesa messages: parser (runs only on this phone) ===== */
 const IMP_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
