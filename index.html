@@ -960,7 +960,7 @@ function limNote(r){try{if(!r||!(n(r.amt)>0))return '';const out=[],M=mOf(r),a0=
 function limCard(){const M=curMo(),L=limList().slice().sort((a,b)=>catSpent(b.c,M)/(n(b.a)||1)-catSpent(a.c,M)/(n(a.a)||1));
  const rows=L.map(l=>{const a=n(l.a),sp=catSpent(l.c,M),p=a?sp/a*100:0,v=limLv(sp,a);
   return `<div style="margin:12px 0"><div class="row"><b>${esc(l.c)}</b><b class="${v===2?'red':v===1?'amb':''}">${Math.round(p)}%</b></div><div class="bar"><i class="${v===2?'over':''}" style="width:${Math.min(100,p)}%"></i></div><div class="mu" style="font-size:12px">${fmt(sp)} of ${fmt(a)}${sp<a-.005?' · '+fmt(a-sp)+' left':sp>a+.005?' · over by '+fmt(sp-a):' · all used'}</div><div class="act"><button class="s" onclick="limEdit('${l.id}')">Change</button><button class="s dl" onclick="limDel('${l.id}')">Remove</button></div></div>`}).join('');
- return `<h2>Spending limits</h2><div class="c"><p class="mu" style="margin-top:0">Monthly limit per category. Warns at 80% and 100%.</p>${rows}<label for="lm_c">Kind of spending</label><input id="lm_c" list="catList" placeholder="e.g. Food" autocomplete="off"><label for="lm_a">Limit for each month</label><input id="lm_a" type="number" inputmode="decimal" placeholder="e.g. 5,000"><button class="b" onclick="limAdd()">+ Add limit</button></div>${catDL()}`}
+ return `<h2>Spending limits</h2><div class="c"><p class="mu" style="margin-top:0">Monthly limit per category. Warns at 80% and 100%.</p>${rows}${fq(1,'lm_c',`Kind of spending`,`<input id="lm_c" list="catList" placeholder="e.g. Food" autocomplete="off">`)}${fq(2,'lm_a',`Limit for each month`,`<input id="lm_a" type="number" inputmode="decimal" placeholder="e.g. 5,000">`)}<button class="b" onclick="limAdd()">+ Add limit</button></div>${catDL()}`}
 function limAdd(){const c=(($('#lm_c')||{}).value||'').trim(),a=n(($('#lm_a')||{}).value);
  if(!c){uiAlert('Type the kind of spending, for example Food.');return}if(!(a>0)){uiAlert('Type the limit amount for one month.');return}
  const ex=limList().find(l=>limKey(l.c)===limKey(c));if(ex){ex.a=a;ex.c=c}else limList().push({id:uid(),c,a});
@@ -1000,13 +1000,13 @@ function loanToDebt(){const c=loanCalc();if(!c)return;openF('debt',null,{kind:'o
 function loanCard(){const li=loanIncome(),opt=(v,l,s)=>`<option value="${v}" ${s===v?'selected':''}>${l}</option>`,inp=(id,k,ph,mode)=>`id="${id}" type="number" inputmode="${mode||'decimal'}" placeholder="${ph}" value="${esc(LC[k])}" oninput="lcSet('${k}',this.value)"`;
  return `<details class="fold"${fk('lc')}><summary><span>🧮 Loan check: before you borrow</span></summary><div style="padding:0 4px 10px">
  <p class="mu" style="margin-top:0">See the instalment, the total cost and whether the loan fits your income, before you say yes. Nothing is saved.</p>
- <label for="lc_a">How much do you want to borrow?</label><input ${inp('lc_a','a','e.g. 50,000')}>
- <label for="lc_r">Interest (%)</label><div class="r"><input ${inp('lc_r','r','e.g. 14')} style="flex:1"><select onchange="lcSet('rp',this.value)" style="flex:1">${opt('y','a year',LC.rp)}${opt('m','a month',LC.rp)}</select></div>
- <label for="lc_t">How is interest worked out?</label><select id="lc_t" onchange="lcSet('t',this.value)">${opt('red','Reducing balance (banks, most SACCOs)',LC.t)}${opt('flat','Flat (on the full amount, many mobile loans)',LC.t)}</select>
- <label for="lc_m">How long to repay?</label><div class="r"><input ${inp('lc_m','m','e.g. 12','numeric')} style="flex:1"><select onchange="lcSet('mu',this.value)" style="flex:1">${opt('m','months',LC.mu)}${opt('y','years',LC.mu)}</select></div>
- <label for="lc_f">One-time fee, if any (optional)</label><input ${inp('lc_f','f','e.g. 1,000')}>
- <label for="lc_i">Your income in a month</label><input id="lc_i" type="number" inputmode="decimal" placeholder="${li.v?'Using '+li.v:'e.g. 40,000'}" value="${esc(LC.inc)}" oninput="lcSet('inc',this.value)">
- <p class="mu" style="font-size:12px;margin:2px 0 8px">${li.v?'Left empty, the app uses the '+esc(li.src)+' ('+fmt(li.v)+').':'No income recorded yet, so type it here.'}</p>
+ ${fq(1,'lc_a',`How much do you want to borrow?`,`<input ${inp('lc_a','a','e.g. 50,000')}>`)}
+ ${fq(2,'lc_r',`Interest (percent)`,`<div class="r"><input ${inp('lc_r','r','e.g. 14')} style="flex:1"><select onchange="lcSet('rp',this.value)" style="flex:1">${opt('y','a year',LC.rp)}${opt('m','a month',LC.rp)}</select></div>`)}
+ ${fq(3,'lc_t',`How is interest worked out?`,`<select id="lc_t" onchange="lcSet('t',this.value)">${opt('red','Reducing balance (banks, most SACCOs)',LC.t)}${opt('flat','Flat (on the full amount, many mobile loans)',LC.t)}</select>`)}
+ ${fq(4,'lc_m',`How long to repay?`,`<div class="r"><input ${inp('lc_m','m','e.g. 12','numeric')} style="flex:1"><select onchange="lcSet('mu',this.value)" style="flex:1">${opt('m','months',LC.mu)}${opt('y','years',LC.mu)}</select></div>`)}
+ ${fq(5,'lc_f',`One-time fee, if any (optional)`,`<input ${inp('lc_f','f','e.g. 1,000')}>`)}
+ ${fq(6,'lc_i',`Your income in a month`,`<input id="lc_i" type="number" inputmode="decimal" placeholder="${li.v?'Using '+li.v:'e.g. 40,000'}" value="${esc(LC.inc)}" oninput="lcSet('inc',this.value)">
+ <p class="mu" style="font-size:12px;margin:2px 0 8px">${li.v?'Left empty, the app uses the '+esc(li.src)+' ('+fmt(li.v)+').':'No income recorded yet, so type it here.'}</p>`)}
  <div id="lc_out">${loanOut()}</div></div></details>`}
 function loanHomeCard(){return `<div class="c" onclick="OPEN.set('debt|lc',true);dashGo('debt')" style="cursor:pointer"><b>🧮 Thinking of borrowing?</b><div class="mu">Check the instalment, the total cost and whether the loan fits your income before you say yes. ›</div></div>`}
 
@@ -1308,10 +1308,10 @@ function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a
  A.forEach(r=>{const nm=((X?r.src:r.item)||'').trim();if(nm&&!seen.has(nm.toLowerCase())&&ch.length<8){seen.add(nm.toLowerCase());ch.push(nm)}});
  (X?['Salary','Sales','Business','Casual work','Farm produce']:['Food','Transport','Airtime & data','Rent','Electricity','School fees']).forEach(x=>{if(ch.length<8&&!seen.has(x.toLowerCase())){seen.add(x.toLowerCase());ch.push(x)}});
  return `<h2>Quick record</h2><div class="c"><div class="r"><button class="${X?'s':'b'}" onclick="qKeep();S.f.k='exp';go()">Money out</button><button class="${X?'b':'s'}" onclick="qKeep();S.f.k='inc';go()">Money in</button></div>
- <label for="q_amt">Amount (${esc(D.cur)})</label><input id="q_amt" type="number" inputmode="decimal" step="any" style="font-size:26px;text-align:center" value="${esc(f.amt||'')}">
- <label for="q_nm">${X?'Where did it come from? (who paid you)':'What for?'}</label><input id="q_nm" value="${esc(f.nm||'')}" autocomplete="off">
- <div class="chips">${ch.map(c=>`<button type="button" class="chip" onclick="document.getElementById('q_nm').value=this.textContent">${esc(c)}</button>`).join('')}</div>
- <label for="q_acc">${X?'Which account did it go into?':'Where did this money come from?'}</label>${accSel('q_acc',f.acc!==undefined?f.acc:lastAcc(f.k),X?4:2)}
+ ${fq(1,'q_amt',`Amount (${esc(D.cur)})`,`<input id="q_amt" type="number" inputmode="decimal" step="any" style="font-size:26px;text-align:center" value="${esc(f.amt||'')}">`)}
+ ${fq(2,'q_nm',`${X?'Where did it come from? (who paid you)':'What for?'}`,`<input id="q_nm" value="${esc(f.nm||'')}" autocomplete="off">
+ <div class="chips">${ch.map(c=>`<button type="button" class="chip" onclick="document.getElementById('q_nm').value=this.textContent">${esc(c)}</button>`).join('')}</div>`)}
+ ${fq(3,'q_acc',`${X?'Which account did it go into?':'Where did this money come from?'}`,`${accSel('q_acc',f.acc!==undefined?f.acc:lastAcc(f.k),X?4:2)}`)}
  <div class="r" style="margin-top:12px"><button class="b" onclick="quickSave()">Save</button><button class="s" onclick="closeF()">Cancel</button></div>
  <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
 function qVals(){const a=n((document.getElementById('q_amt')||{}).value),nm=((document.getElementById('q_nm')||{}).value||'').trim(),e=document.getElementById('q_acc');let ac=e?e.value:'';if(ac.slice(0,2)==='__')ac='';return{a,nm,ac}}
@@ -1659,6 +1659,7 @@ function fieldList(t,val,id,pre,P){
   const sp=splitLbl(l),sub=[sp[1],sx].filter(Boolean).join(' ');
   return {k,h:`<div class="fq"><label for="${f}"><span class="fn">%N%</span>${sp[0]}</label>${sub?`<div class="fs">${sub}</div>`:''}${h}</div>`}});
 }
+function fq(n,id,l,c){const s=splitLbl(l);return `<div class="fq"><label for="${id}"><span class="fn">${n}.</span>${s[0]}</label>${s[1]?`<div class="fs">${s[1]}</div>`:''}${c}</div>`}
 function splitLbl(l){l=String(l||'');const i=l.indexOf(' (');if(i>0){const sub=l.slice(i+2).replace(')','').trim();return[l.slice(0,i),sub.charAt(0).toUpperCase()+sub.slice(1)]}return[l,'']}
 
 function bDef(t,fixk){return{date:today(),rec:'y',kind:t==='acc'?'mpesa':(fixk||'owe'),start:curMo(),acc:lastAcc(t),fpm:addM(curMo(),1),tu:'m',rf:'m',mkb:'y'}}
@@ -1827,7 +1828,7 @@ function remind(id,all){
  m+=' Please pay when you can. Thank you.';
  S.y=scrollY;S.f={rem:1,id,phone:ph,msg:m,person:d.person||''};go();scrollTo(0,0)}
 function remView(){const f=S.f;
- return `<h2>WhatsApp reminder</h2><div class="c"><label for="rm_p">WhatsApp number of ${esc(f.person||'this person')}</label><input id="rm_p" type="tel" inputmode="tel" placeholder="0712 345 678" value="${esc(f.phone)}"><label for="rm_t">Message (write what you want)</label><textarea id="rm_t" rows="7">${esc(f.msg)}</textarea><div class="r" style="margin-top:12px"><button class="b" onclick="remSend()">Open WhatsApp</button><button class="s" onclick="closeF()">Cancel</button></div></div>`}
+ return `<h2>WhatsApp reminder</h2><div class="c">${fq(1,'rm_p',`WhatsApp number of ${esc(f.person||'this person')}`,`<input id="rm_p" type="tel" inputmode="tel" placeholder="0712 345 678" value="${esc(f.phone)}">`)}${fq(2,'rm_t',`Message (write what you want)`,`<textarea id="rm_t" rows="7">${esc(f.msg)}</textarea>`)}<div class="r" style="margin-top:12px"><button class="b" onclick="remSend()">Open WhatsApp</button><button class="s" onclick="closeF()">Cancel</button></div></div>`}
 function remSend(){const f=S.f,p=$('#rm_p').value.trim(),m=$('#rm_t').value.trim(),wa=waPhone(p);
  if(!wa){uiAlert('That number does not look right. Please check it and try again.');return}
  if(!m){uiAlert('Please write a message.');return}
@@ -2168,7 +2169,7 @@ function revCard(){
 function revWrite(){
  const m=(RV&&RV.mine)||{};let st=m.r||0;
  const d=document.createElement('div');d.className='uibox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
- d.innerHTML=`<div class="c uicard"><b class="uit">${m.r?'Edit your review':'Write a review'}</b><p class="uitx">How do you find Money Toolkit? Tap the stars.</p><div class="rvpick">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" aria-label="${i} star${i>1?'s':''}">★</button>`).join('')}</div><label class="rvl">Your name (shown with the review)<input class="rvn" maxlength="40" placeholder="e.g. Wanjiku, Nyeri"></label><label class="rvl">Your review<textarea class="rvt" maxlength="500" rows="4" placeholder="What do you like? What can be better?"></textarea></label><small class="mu">Everyone using the app can see your review. Your phone number is not shown.</small><div class="uib"><button type="button" class="s" data-a="x">Cancel</button><button type="button" class="b" data-a="ok">Post review</button></div></div>`;
+ d.innerHTML=`<div class="c uicard"><b class="uit">${m.r?'Edit your review':'Write a review'}</b><p class="uitx">How do you find Money Toolkit? Tap the stars.</p><div class="rvpick">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" aria-label="${i} star${i>1?'s':''}">★</button>`).join('')}</div>${fq(1,'rvn','Your name (shown with the review)','<input id="rvn" class="rvn" maxlength="40" placeholder="e.g. Wanjiku, Nyeri">')}${fq(2,'rvt','Your review','<textarea id="rvt" class="rvt" maxlength="500" rows="4" placeholder="What do you like? What can be better?"></textarea>')}<small class="mu">Everyone using the app can see your review. Your phone number is not shown.</small><div class="uib"><button type="button" class="s" data-a="x">Cancel</button><button type="button" class="b" data-a="ok">Post review</button></div></div>`;
  const paint=()=>d.querySelectorAll('.rvpick button').forEach(b=>b.classList.toggle('on',+b.dataset.s<=st));
  d.querySelector('.rvn').value=m.n||'';d.querySelector('.rvt').value=m.t||'';paint();
  d.addEventListener('click',async e=>{const sb=e.target.closest('[data-s]');if(sb){st=+sb.dataset.s;paint();return}
