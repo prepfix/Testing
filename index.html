@@ -59,7 +59,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-sha
 .c.bcard{border:3px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--ac) 0%,var(--ac) 45%,#3b82f6 55%,#3b82f6 100%) border-box}
 label{display:block;font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--mu);margin-top:8px}
 :root{--ttl:#ffd96b}@media (prefers-color-scheme:light){:root{--ttl:#0b6b45}}
-main h2,.fq>label{color:var(--ttl)!important}
+main h2,.fq>label,b.an{color:var(--ttl)!important}
+details.fold.hf>summary .ht{color:#ffd96b!important}details.fold.hf>summary .hn{background:#ffd96b!important;color:#0b3d2c!important}
 .fq{padding:2px 0;margin:0 0 18px;border:0}
 .fq>label{display:flex;align-items:center;gap:10px;margin:0;font-size:16px;font-weight:700;letter-spacing:0;color:var(--tx)}
 .fq .fn{flex:0 0 auto;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#ffd96b;color:#0b3d2c;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
@@ -842,7 +843,7 @@ function accView(){
  const BM=billsM(curMo()),PM=planM();
  const need=a=>sum(BM.L.filter(x=>(x.b.acc||'')===a),x=>Math.max(0,x.s.left))+sum(PM.P.filter(b=>(b.acc||'')===a),pLeft);
  const card=x=>{const a=x.a,io=accIO(a.id),nd=need(a.id),H2=accHist(a.id),cnt=D.exp.filter(r=>r.acc===a.id&&n(r.paid)>0).length;
-  return `<div class="c"><div class="row"><span><b>${esc(a.name)}</b> ${tag(akN(a.kind))}</span>${a.unk?`<b class="mu" style="font-size:14px">${a.kind==='loan'?'Loan money':'Balance not known'}</b>`:`<b class="${x.b<0?'red':'grn'}" style="font-size:18px">${fmt(x.b)}</b>`}</div>
+  return `<div class="c"><div class="row"><span><b class="an">${esc(a.name)}</b> ${tag(akN(a.kind))}</span>${a.unk?`<b class="mu" style="font-size:14px">${a.kind==='loan'?'Loan money':'Balance not known'}</b>`:`<b class="${x.b<0?'red':'grn'}" style="font-size:18px">${fmt(x.b)}</b>`}</div>
   ${a.unk?`<div>Paid out so far: <b class="red">${fmt(io.out)}</b> · ${cnt} payment${cnt===1?'':'s'}${io.inn>0?' · Money in recorded: <b class="grn">'+fmt(io.inn)+'</b>':''}</div><div class="mu">${a.kind==='loan'?'Add loan details.':'Balance not set. Tap <b>How much is in it?</b>'}</div>`:`<div class="mu">Started with ${fmt(io.open)}${a.date?' on '+esc(a.date):''} · In ${fmt(io.inn)} · Out ${fmt(io.out)}</div>`}
   ${divHtml(a,x.b)}
   ${unaccHtml(a.id)}
