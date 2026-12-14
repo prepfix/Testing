@@ -631,7 +631,16 @@ function snap(){SNAP=new Map();TB.forEach(t=>D[t].forEach(r=>{if(r.id)SNAP.set(r
 snap();
 // ===== Accounts, Assets, Bills (with arrears), Plan carry-forward, Money moves =====
 const AK=[['mpesa','M-Pesa / mobile money'],['bank','Bank'],['sacco','SACCO'],['chama','Chama'],['save','Savings / investment'],['fixed','Fixed account (pays a dividend after a set time)'],['cash','Cash'],['other','Other'],['loan','Loan money (details to add later)']];
-const akN=k=>(AK.find(x=>x[0]===k)||AK[5])[1];
+const akN=k=>String(k).startsWith('c:')?String(k).slice(2):(AK.find(x=>x[0]===k)||AK.find(x=>x[0]==='other'))[1];
+/* account types the person added: saved list plus any already used by an account */
+function akList(){let m=[];try{m=JSON.parse(gget('myKinds')||'[]')}catch(e){}
+ const mine=[...new Set(m.concat(D.acc.map(a=>a.kind).filter(k=>String(k).startsWith('c:'))))],i=AK.findIndex(x=>x[0]==='loan');
+ return [...AK.slice(0,i),...mine.map(k=>[k,k.slice(2)]),...AK.slice(i),['__kind','+ Add another type…']]}
+async function akChg(el){if(el.value!=='__kind')return kindChg();el.value='';
+ const nm=String(await uiPrompt('Name of the new account type (e.g. Welfare group, Crypto wallet)','')||'').trim();if(!nm)return;
+ const known=akList().find(x=>x[0]!=='__kind'&&x[1].toLowerCase()===nm.toLowerCase()),k=known?known[0]:'c:'+nm;
+ if(!known){let m=[];try{m=JSON.parse(gget('myKinds')||'[]')}catch(e){}gset('myKinds',JSON.stringify(m.concat(k)))}
+ if(![...el.options].some(o=>o.value===k))el.add(new Option(nm,k));el.value=k;kindChg()}
 const guessKind=s=>/m-?pesa|airtel|t-?kash|mobile/i.test(s)?'mpesa':/chama/i.test(s)&&!/sacco/i.test(s)?'chama':/sacco/i.test(s)?'sacco':/bank|equity|kcb|co-?op|absa|ncba|stanbic|family|dtb|i&m|stanchart/i.test(s)?'bank':/cash|wallet|home/i.test(s)?'cash':/fixed|term deposit/i.test(s)?'fixed':/sav|invest|mmf|money market|shares|bond/i.test(s)?'save':'other';
 const dPrin=r=>r.prin!==undefined&&r.prin!==''?n(r.prin):n(r.amt);
 /* money you really received from a loan = amount borrowed minus charges taken off when it was issued */
@@ -1673,7 +1682,7 @@ function fieldList(t,val,id,pre,P){
   else if(ty==='accxl')h=accSel(f,val('loan')?'L:'+val('loan'):v,5);
   else if(ty==='acci')h=accSel(f,v,4);
   else if(ty==='accs'){const lv=val('loan');h=accSel(f,lv?'L:'+lv:v,2)}
-  else if(ty==='akind')h=`<select id="${f}" onchange="kindChg()">${AK.map(([a,l])=>`<option value="${a}" ${v===a?'selected':''}>${l}</option>`).join('')}</select>`,sx='You can add as many accounts of each kind as you have, each with its own name.';
+  else if(ty==='akind')h=`<select id="${f}" onchange="akChg(this)">${akList().map(([a,l])=>`<option value="${a}" ${v===a?'selected':''}>${l}</option>`).join('')}</select>`,sx='You can add as many accounts of each kind as you have, each with its own name.';
   else if(ty==='loansel'){if(t==='exp'||(t==='debt'&&val('kind')!=='owed'))return{k,h:''};const L=D.debt.filter(d=>d.id!==id&&d.kind==='owe'&&(d.id===v||dGot(d)-loanUsed(d.id,id)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(d=>`<option value="${d.id}" ${v===d.id?'selected':''}>${esc(d.person||'Unknown')} · borrowed ${fmt(dPrin(d))} · ${fmt(Math.max(0,dGot(d)-loanUsed(d.id,id)))} not yet used</option>`).join('')}</select>`}
   else if(ty==='goalsel'){if(!D.goal.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.goal.map(g=>`<option value="${g.id}" ${v===g.id?'selected':''}>Yes: ${esc(g.item)} (kept in ${esc(accN(g.acc))})</option>`).join('')}</select>`}
   else if(ty==='billsel'){if(!D.bill.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${D.bill.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)}</option>`).join('')}</select>`}
