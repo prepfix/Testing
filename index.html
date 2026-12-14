@@ -1315,7 +1315,7 @@ function quickView(){const f=S.f,X=f.k==='inc',A=(X?D.inc:D.exp).slice().sort((a
  ${fq(1,'q_amt',`Amount (${esc(D.cur)})`,`<input id="q_amt" type="number" inputmode="decimal" step="any" style="font-size:26px;text-align:center" value="${esc(f.amt||'')}">`)}
  ${fq(2,'q_nm',`${X?'Where did it come from? (who paid you)':'What for?'}`,`<input id="q_nm" value="${esc(f.nm||'')}" autocomplete="off">
  <div class="chips">${ch.map(c=>`<button type="button" class="chip" onclick="document.getElementById('q_nm').value=this.textContent">${esc(c)}</button>`).join('')}</div>`)}
- ${fq(3,'q_acc',`${X?'Which account did it go into?':'Where did this money come from?'}`,`${accSel('q_acc',f.acc!==undefined?f.acc:lastAcc(f.k),X?4:2)}`)}
+ ${fq(3,'q_acc',`${X?'Which account did it go into?':'Where did this money come from?'}`,`${accSel('q_acc',f.acc!==undefined?f.acc:'',X?4:2)}`)}
  <div class="r" style="margin-top:12px"><button class="b" onclick="quickSave()">Save</button><button class="s" onclick="closeF()">Cancel</button></div>
  <p class="mu" style="margin-bottom:0">Saved today as fully paid. For more options, use the <a href="#" onclick="qFull();return false">full form</a>.</p><p class="mu" style="margin-bottom:0">Have many to add? <a href="#" onclick="S.f=null;openImp();return false">Import them from your M-Pesa or bank messages</a>.</p></div>`}
 function qVals(){const a=n((document.getElementById('q_amt')||{}).value),nm=((document.getElementById('q_nm')||{}).value||'').trim(),e=document.getElementById('q_acc');let ac=e?e.value:'';if(ac.slice(0,2)==='__')ac='';return{a,nm,ac}}
@@ -1632,7 +1632,7 @@ function formView(){
  if(S.f.quick)return quickView();
  if(S.f.bulk)return bulkView();
  const {t,id,pre}=S.f,r=id?D[t].find(x=>x.id===id):null;
- const def={date:today(),rec:'y',kind:t==='acc'?'mpesa':'owe',start:curMo(),acc:lastAcc(t),fpm:addM(curMo(),1),tu:'m',rf:'m',mkb:'y'};
+ const def={};
  const val=k=>S.f.vals&&S.f.vals[k]!==undefined?S.f.vals[k]:(r?(k===REQ[t]&&r.more?baseName(r,k):t==='debt'&&k==='amt'?dPrin(r):t==='debt'&&k==='paid'&&r.lbill?n(r.pm):r[k]!==undefined?r[k]:def[k]):(pre[k]!==undefined?pre[k]:def[k]));
  const sourceOptions=(t==='exp'?catDL():'')+(t==='inc'?`<datalist id="incomeSources">${[...new Set(D.inc.map(x=>x.src).concat(D.xin.map(x=>x.item)).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'');
  return `<h2>${id?'Edit':'Add'} ${t==='debt'&&!id&&pre.kind?(pre.kind==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><div class="c">`+sourceOptions+wrapF(t,fieldList(t,val,id,pre,'f_'),'')+
@@ -1646,7 +1646,7 @@ const baseName=(r,k)=>{const v=String(r[k]||''),x=r.more?' – '+r.more:'';retur
 function fieldList(t,val,id,pre,P){
  return FD[t].map(([k,l0,ty])=>{
   if(SIMPLE()&&(SIMPLE_HIDE[t]||[]).includes(k))return{k,h:''};
-  const v=val(k),f=P+k;let h,sx='';const l=(t==='acc'&&k==='name')?(ACCNAME[val('kind')||'mpesa']||ACCNAME.other):(t==='acc'&&k==='date'&&val('kind')==='fixed')?'Date the money was put in the fixed account':(t==='acc'&&k==='rate'&&val('kind')==='fixed')?'Dividend percentage per year (%)':(t==='debt'&&k==='irate'&&val('itype')==='red')?'Interest percentage per year (%)':(t==='debt'&&k==='paid'&&val('itype')==='red')?'Paid back before today (instalments you pay in Bills are added by themselves)':(t==='debt'&&k==='acc')?(val('kind')==='owed'?'Where did the money come from? (the account you lent from)':'Which account did the loan money go into? (Fuliza: M-Pesa · bank loan: your bank · SACCO loan: your SACCO account). Required'):l0;
+  const v=val(k),f=P+k;let h,sx='';const l=(t==='acc'&&k==='name')?(ACCNAME[val('kind')]||ACCNAME.other):(t==='acc'&&k==='date'&&val('kind')==='fixed')?'Date the money was put in the fixed account':(t==='acc'&&k==='rate'&&val('kind')==='fixed')?'Dividend percentage per year (%)':(t==='debt'&&k==='irate'&&val('itype')==='red')?'Interest percentage per year (%)':(t==='debt'&&k==='paid'&&val('itype')==='red')?'Paid back before today (instalments you pay in Bills are added by themselves)':(t==='debt'&&k==='acc')?(val('kind')==='owed'?'Where did the money come from? (the account you lent from)':'Which account did the loan money go into? (Fuliza: M-Pesa · bank loan: your bank · SACCO loan: your SACCO account). Required'):l0;
   if(t==='debt'&&k==='kind'&&!id&&pre.kind)return{k,h:''};
   if(t==='debt'){const it=val('itype'),ow=val('kind')!=='owed';
    if(((k==='fee'||k==='feen'||k==='prio')&&!ow)||(k==='ifix'&&it!=='fixed')||(k==='iper'&&it!=='rate')||(k==='irate'&&it!=='rate'&&it!=='red')||((k==='tn'||k==='tu'||k==='fpm'||k==='rf'||k==='fpd')&&it!=='red')||(k==='fpm'&&(val('rf')||'m')!=='m')||(k==='fpd'&&(val('rf')||'m')==='m')||(k==='pday'&&(val('rf')||'m')!=='m')||(k==='due'&&it==='red')||((k==='mkb'||k==='bacc'||k==='pday')&&!(it==='red'&&ow))||((k==='bacc'||k==='pday')&&val('mkb')==='n'))return{k,h:''}}
@@ -1675,6 +1675,7 @@ function fieldList(t,val,id,pre,P){
   else if(ty==='plansel'){const L=D.bud.filter(b=>b.id===v||(!b.drop&&pLeft(b)>0));if(!L.length)return{k,h:''};h=`<select id="${f}"><option value="">No</option>${L.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>Yes: ${esc(b.item)} (${fmt(pLeft(b))} left)</option>`).join('')}</select>`}
   else h=`<input id="${f}" ${t==='inc'&&k==='src'?'list="incomeSources"':''}${t==='exp'&&k==='cat'?'list="catList"':''} type="${ty}" ${ty==='number'?'inputmode="decimal" step="any"':''} value="${esc(v==null?'':ty==='number'?String(v).replace(/,/g,''):v)}">`;
   const sp=splitLbl(l),sub=[sp[1],sx].filter(Boolean).join(' ');
+  if(!id&&(v===undefined||v===null||v===''))h=h.replace(/<select[^>]*>/,m=>m+'<option value="" data-ph selected>— Choose —</option>').replace(/(<option(?![^>]*data-ph)[^>]*?) selected(?=[\s>])/g,'$1');
   return {k,h:`<div class="fq"><label for="${f}"><span class="fn">%N%</span>${sp[0]}</label>${sub?`<div class="fs">${sub}</div>`:''}${h}</div>`}});
 }
 /* record card as a fold: name and amount stay, the rest opens on tap */
@@ -1735,7 +1736,7 @@ const BKEEP=['date','acc','cat','start','end','day','rec','kind','akind','due','
 function addRow(){syncB();const R=S.f.rows,L=R[R.length-1]||{},o={};BKEEP.forEach(k=>{if(L[k]!==undefined&&k!=='akind')o[k]=L[k]});R.push(o);go();scrollTo(0,document.body.scrollHeight)}
 async function delRow(i){syncB();const r=S.f.rows[i],filled=Object.keys(r).some(k=>!BKEEP.includes(k)&&String(r[k]||'').trim()!=='');if(filled&&!await uiConfirm('Remove row '+(i+1)+'?'))return;S.f.rows.splice(i,1);if(!S.f.rows.length)S.f.rows.push({});go()}
 function bulkView(){
- const f=S.f,t=f.t,pre=f.pre||{},def=bDef(t,f.fixk);
+ const f=S.f,t=f.t,pre=f.pre||{},def={};
  return `<h2>Add several: ${f.fixk?(f.fixk==='owe'?'money I owe':'money owed to me'):TITLE[t]}</h2><p class="mu">Each row has everything you get when adding one. New rows copy the date, account and other details from the row above.</p>`+srcLists(t)+
  f.rows.map((r,i)=>{const val=k=>r[k]!==undefined?r[k]:(pre[k]!==undefined?pre[k]:def[k]);
   const body=wrapF(t,fieldList(t,val,null,pre,'b'+i+'_'),'','more-'+t+'-'+i);
@@ -1769,6 +1770,9 @@ async function saveF(){
 async function buildRec(t,o,id,pre,pf){
  const uiAlert=m=>window.uiAlert(pf+m),uiConfirm=m=>window.uiConfirm(pf+m);
  const old=id?D[t].find(x=>x.id===id):null;
+ if(!id){if(t==='acc'&&o.kind===''){uiAlert('Please choose the kind of account.');return}
+  if(t==='debt'&&o.kind===''&&!pre.kind){uiAlert('Please choose who owes who.');return}
+  const dv={date:today(),rec:'y',start:curMo(),fpm:addM(curMo(),1),tu:'m',rf:'m',mkb:'y',iper:'m'};for(const k in dv)if(o[k]==='')o[k]=dv[k]}
  if(o.more&&REQ[t]&&String(o[REQ[t]]||'').trim()){const x=' – '+o.more,v=String(o[REQ[t]]).trim();if(!v.endsWith(x))o[REQ[t]]=v+x}
  if(t==='exp'){if(String(o.acc||'').slice(0,2)==='L:'){o.loan=o.acc.slice(2);o.acc='';gset('la_exp','L:'+o.loan)}else if(!o.loan)o.loan=''}
  if(t==='debt'&&!o.kind)o.kind=pre.kind||(old&&old.kind)||'owe';
@@ -3069,7 +3073,7 @@ start('700000000');   // TEST COPY ONLY: sign-in skipped
   box.appendChild(el('h3','',title));
   var group=null;
   Array.prototype.forEach.call(s.options,function(o,i){
-   if(o.hidden||(ask&&i===0))return;
+   if(o.hidden||o.dataset.ph!==undefined||(ask&&i===0))return;
    var g=o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:null;
    if(g&&g!==group)list.appendChild(el('div','pg',g));group=g;
    var t=o.text,k=t.indexOf(' · '),add=/^\+/.test(t),b=el('button',add?'add':'');
